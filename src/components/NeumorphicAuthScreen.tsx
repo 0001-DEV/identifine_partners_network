@@ -18,9 +18,48 @@ import {
   AlertCircle,
   CheckCircle2,
   Tag,
+  Building2,
+  Briefcase,
+  MapPin,
+  FileText,
 } from "lucide-react";
 
-export type AuthMode = "LOGIN" | "REGISTER" | "REFEREE";
+export type AuthMode = "LOGIN" | "REGISTER" | "REFEREE" | "FORGOT";
+
+const BUSINESS_OPPORTUNITIES = [
+  {
+    id: "Xtreme Cardz",
+    title: "XTREME CARDZ",
+    badge: "Card Product Partnership",
+    desc: "Premium card products, metal cards, employee identification and smart NFC solutions.",
+    logoLight: "/xtreme-cardz-icon.png",
+    logoDark: "/xtreme-cardz-icon.png",
+  },
+  {
+    id: "Identifine",
+    title: "IDENTIFINE",
+    badge: "Identity Solutions Partnership",
+    desc: "Identity strategy, consultation, design and organisational identity solutions.",
+    logoLight: "/identifine-icon.png",
+    logoDark: "/identifine-icon.png",
+  },
+  {
+    id: "Xtreme Cr8tivity (CR8)",
+    title: "XTREME CR8TIVITY (CR8)",
+    badge: "Design & Corporate Solutions",
+    desc: "Corporate memorabilia, bespoke diaries, journals, notebooks, creative design and customised brand experiences.",
+    logoLight: "/cr8-logo-dark.svg",
+    logoDark: "/cr8-logo-white.svg",
+  },
+];
+
+const PARTNER_TYPES = [
+  "Independent professional",
+  "Business owner",
+  "Consultant or agency",
+  "Corporate professional",
+  "Other",
+];
 
 interface NeumorphicAuthScreenProps {
   initialMode?: AuthMode;
@@ -76,6 +115,28 @@ export function NeumorphicAuthScreen({
   const [phone, setPhone] = useState<string>("");
   const [password, setPassword] = useState<string>("");
 
+  // 2-Step Partner Application Fields
+  const [partnerStep, setPartnerStep] = useState<1 | 2>(1);
+  const [selectedBusinesses, setSelectedBusinesses] = useState<string[]>([]);
+  const [partnerType, setPartnerType] = useState<string>("Business owner");
+  const [organization, setOrganization] = useState<string>("");
+  const [profession, setProfession] = useState<string>("");
+  const [location, setLocation] = useState<string>("");
+  const [networkDescription, setNetworkDescription] = useState<string>("");
+  const [applicationPending, setApplicationPending] = useState<boolean>(false);
+  const [submittedPartnerCode, setSubmittedPartnerCode] = useState<string>("");
+
+  // Forgot Password Fields
+  const [resetEmail, setResetEmail] = useState<string>("");
+  const [resetPhone, setResetPhone] = useState<string>("");
+  const [resetNewPassword, setResetNewPassword] = useState<string>("");
+
+  const toggleBusinessInterest = (id: string) => {
+    setSelectedBusinesses((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
+  };
+
   // Optional Referee Code Flow (preserved for /portal?tab=referee or ?code=...)
   const [refCodeInput, setRefCodeInput] = useState<string>("");
   const [clientBusiness, setClientBusiness] = useState<string>("");
@@ -105,6 +166,14 @@ export function NeumorphicAuthScreen({
   const switchMode = (next: AuthMode) => {
     setError("");
     setInfoNotice("");
+    if (next === "REGISTER") {
+      setPartnerStep(1);
+    }
+    if (next === "FORGOT") {
+      setResetEmail(email);
+      setMode("FORGOT");
+      return;
+    }
     if (syncUrlWithTab) {
       setMode(next);
     } else if (next === "LOGIN") {
@@ -148,8 +217,14 @@ export function NeumorphicAuthScreen({
                 email: email.trim(),
                 phone: phone.trim(),
                 password: password || "password123",
+                organization: organization.trim(),
+                profession: profession.trim(),
+                location: location.trim(),
+                partnerType,
+                businessInterests: selectedBusinesses,
+                networkDescription: networkDescription.trim(),
                 accountName: name.trim().toUpperCase(),
-              }
+              },
         ),
       });
 
@@ -158,6 +233,17 @@ export function NeumorphicAuthScreen({
         setError(data.error || "Authentication failed. Please check details.");
         setLoading(false);
         return;
+      }
+
+      if (mode === "REGISTER" && data.user) {
+        if (data.pendingApproval) {
+          setSubmittedPartnerCode(
+            String(data.user.referralCode || "").toUpperCase(),
+          );
+          setApplicationPending(true);
+          setLoading(false);
+          return;
+        }
       }
 
       signInAndRedirect(data.user, mode === "REGISTER");
@@ -192,7 +278,8 @@ export function NeumorphicAuthScreen({
           contactName: clientBusiness,
           contactPhone: "",
           contactEmail: "",
-          notes: "Client entered referral code on portal and clicked WhatsApp chat.",
+          notes:
+            "Client entered referral code on portal and clicked WhatsApp chat.",
         }),
       });
 
@@ -220,9 +307,55 @@ export function NeumorphicAuthScreen({
 
   const handleForgotPassword = () => {
     setError("");
-    setInfoNotice(
-      "Need a password reset? Contact Identifine Support on WhatsApp (+234 903 000 1851) for instant verification."
-    );
+    setInfoNotice("");
+    setResetEmail(email);
+    setMode("FORGOT");
+  };
+
+  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+    setInfoNotice("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "RESET_PASSWORD_SELF",
+          email: resetEmail.trim(),
+          phone: resetPhone.trim(),
+          newPassword: resetNewPassword.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Unable to reset password.");
+        setLoading(false);
+        return;
+      }
+      setEmail(resetEmail.trim());
+      setPassword("");
+      setResetPhone("");
+      setResetNewPassword("");
+      setMode("LOGIN");
+      setInfoNotice("Password updated! Sign in below with your new password.");
+    } catch {
+      setError("Network error while resetting password. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleContinueToStep2 = () => {
+    setError("");
+    if (selectedBusinesses.length === 0) {
+      setError(
+        "Please select at least one business opportunity that interests you.",
+      );
+      return;
+    }
+    setPartnerStep(2);
   };
 
   const handleQuickSocialClick = (provider: string) => {
@@ -232,7 +365,7 @@ export function NeumorphicAuthScreen({
       return;
     }
     setInfoNotice(
-      `${provider} quick sign-in uses your registered email above — enter your email & password to continue.`
+      `${provider} quick sign-in uses your registered email above. Enter your email & password to continue.`,
     );
   };
 
@@ -284,159 +417,45 @@ export function NeumorphicAuthScreen({
     <div
       className={`neumorphic-auth ${
         darkSurface ? "neumorphic-auth-dark" : "neumorphic-auth-light"
-      } relative min-h-[100dvh] w-full max-w-full overflow-x-hidden overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 sm:px-6 pt-4 pb-[max(2.25rem,env(safe-area-inset-bottom))] sm:py-12 select-none transition-colors duration-500`}
+      } relative min-h-[100dvh] w-full max-w-full overflow-x-hidden overflow-y-auto flex flex-col items-center justify-start sm:justify-center px-5 sm:px-6 pt-4 pb-[max(2.25rem,env(safe-area-inset-bottom))] sm:py-12 select-none`}
       style={{
-        background: darkSurface
-          ? "linear-gradient(155deg, #131417 0%, #191B1F 52%, #111215 100%)"
-          : "linear-gradient(155deg, #F9FAFB 0%, #F0F1F4 50%, #E5E7EB 100%)",
+        background: darkSurface ? "#141519" : "#F3F4F6",
       }}
     >
-      {/* =====================================================================
-          SCULPTED 3D LIGHT-GRAY DECORATIVE SPHERES & RINGS
-         ===================================================================== */}
-      {/* 1. Top-Left Large Sculpted Concentric Light-Gray Rim Disc with Identifine "i" Emblem */}
-      <div
-        className="pointer-events-none absolute -top-28 -left-28 sm:-top-28 sm:-left-24 h-56 w-56 sm:h-80 sm:w-80 rounded-full z-10"
-        style={{
-          background: darkSurface
-            ? "linear-gradient(145deg, #2E3138 0%, #1D1F24 65%, #3F434C 100%)"
-            : "linear-gradient(145deg, #F5F6F8 0%, #DCDFE5 70%, #C7CBD3 100%)",
-          boxShadow: darkSurface
-            ? "0 28px 60px rgba(0, 0, 0, 0.5)"
-            : "0 28px 60px rgba(107, 114, 128, 0.22)",
-          padding: "20px",
-        }}
-      >
-        <div
-          className="relative h-full w-full rounded-full"
-          style={{
-            background: darkSurface
-              ? "linear-gradient(145deg, #1C1E22 0%, #141518 100%)"
-              : "linear-gradient(145deg, #FAFAFB 0%, #EBEEF2 100%)",
-            border: darkSurface
-              ? "2px solid rgba(255, 255, 255, 0.12)"
-              : "2px solid rgba(255, 255, 255, 0.96)",
-            boxShadow: darkSurface
-              ? "inset 0 8px 20px rgba(255, 255, 255, 0.04)"
-              : "0 12px 28px rgba(107, 114, 128, 0.22), inset 0 4px 12px rgba(255, 255, 255, 0.95)",
-          }}
-        >
-          <img
-            src="/identifine-icon.png"
-            alt="Identifine"
-            className="absolute left-[132px] top-[132px] sm:left-[162px] sm:top-[170px] -translate-x-1/2 -translate-y-1/2 h-12 sm:h-16 w-auto object-contain drop-shadow-md"
-          />
-        </div>
-      </div>
-
-      {/* 2. Right-Middle Floating 3D Soft Light-Gray Sphere */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-10 top-[20%] h-28 w-28 sm:h-36 sm:w-36 rounded-full"
-        style={{
-          background: darkSurface
-            ? "linear-gradient(135deg, #2C2F36 0%, #1A1C20 75%)"
-            : "linear-gradient(135deg, #FFFFFF 0%, #DFE2E7 65%, #CFD3DA 100%)",
-          border: darkSurface
-            ? "1.5px solid rgba(255, 255, 255, 0.1)"
-            : "2px solid rgba(255, 255, 255, 0.9)",
-          boxShadow: darkSurface
-            ? "-14px 20px 38px rgba(0, 0, 0, 0.7)"
-            : "-12px 20px 36px rgba(107, 114, 128, 0.18)",
-        }}
-      />
-
-      {/* 3. Bottom-Left Sculpted Light-Gray Arc */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-20 h-52 w-52 sm:h-64 sm:w-64 rounded-full"
-        style={{
-          background: darkSurface
-            ? "linear-gradient(145deg, #272A30 0%, #15171A 100%)"
-            : "linear-gradient(145deg, #D5D8DF 0%, #F1F2F5 100%)",
-          padding: "16px",
-          boxShadow: darkSurface
-            ? "0 -12px 36px rgba(0, 0, 0, 0.45)"
-            : "0 -10px 32px rgba(107, 114, 128, 0.15)",
-        }}
-      >
-        <div
-          className="h-full w-full rounded-full"
-          style={{
-            background: darkSurface ? "#16181C" : "#ECEEF2",
-            border: darkSurface
-              ? "1.5px solid rgba(255, 255, 255, 0.1)"
-              : "2px solid rgba(255, 255, 255, 0.92)",
-          }}
-        />
-      </div>
-
-      {/* 4. Bottom-Right Sweeping 3D Light-Gray Wave + Editorial Tag */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-28 -right-20 h-72 w-72 sm:h-80 sm:w-80 rounded-full"
-        style={{
-          background: darkSurface
-            ? "linear-gradient(145deg, #24262C 0%, #15161A 100%)"
-            : "linear-gradient(145deg, #FFFFFF 0%, #E3E5EA 100%)",
-          border: darkSurface
-            ? "2px solid rgba(255, 255, 255, 0.1)"
-            : "3px solid rgba(255, 255, 255, 0.96)",
-          boxShadow: darkSurface
-            ? "-16px -16px 42px rgba(0, 0, 0, 0.7)"
-            : "-14px -14px 36px rgba(107, 114, 128, 0.14)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className={`hidden sm:flex flex-col pointer-events-none absolute bottom-5 right-6 z-10 text-[9px] font-bold uppercase tracking-[0.2em] leading-[1.45] ${
-          darkSurface ? "text-neutral-400" : "text-neutral-500"
-        }`}
-      >
-        <span>MORE</span>
-        <span>THAN</span>
-        <span>IDENTITY</span>
-        <span
-          className={`mt-1.5 h-[2px] w-4 rounded-full ${
-            darkSurface ? "bg-neutral-400" : "bg-neutral-400"
-          }`}
+      {/* Clean lightweight top-left Identifine emblem (no heavy blur shadows) */}
+      <div className="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 z-10">
+        <img
+          src="/identifine-icon.png"
+          alt="Identifine"
+          className="h-8 sm:h-10 w-auto object-contain opacity-90"
         />
       </div>
 
       {/* =====================================================================
-          TOP BAR: IN-FLOW ON MOBILE (ZERO OVERLAP), FLOATING ON DESKTOP
+          TOP BAR: THEME TOGGLE ONLY (TOP-LEFT LEFT CLEAR FOR LOGO)
          ===================================================================== */}
-      <div className="relative sm:fixed sm:top-6 sm:inset-x-6 z-30 w-full max-w-[400px] sm:max-w-none flex items-center justify-between mb-4 sm:mb-0">
-        <Link
-          href="/"
-          aria-label="Back to home"
-          style={squircleTileStyle}
-          className={`h-10 w-10 sm:h-11 sm:w-11 rounded-2xl flex items-center justify-center transition-transform hover:scale-105 active:scale-95 ${
-            darkSurface ? "text-neutral-200" : "text-neutral-800"
-          }`}
-        >
-          <ArrowLeft className="w-4 h-4 stroke-[2.3]" />
-        </Link>
-
+      <div className="relative z-30 w-full max-w-[600px] flex items-center justify-end gap-3 mb-2 px-1">
         <button
           type="button"
           onClick={toggleSurfaceTheme}
-          aria-label={darkSurface ? "Switch to Light Mode" : "Switch to Dark Mode"}
+          aria-label={
+            darkSurface ? "Switch to Light Mode" : "Switch to Dark Mode"
+          }
           title={darkSurface ? "Switch to Light Mode" : "Switch to Dark Mode"}
           style={squircleTileStyle}
-          className={`h-10 sm:h-11 px-3 sm:px-3.5 rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+          className={`h-10 sm:h-11 px-3.5 shrink-0 whitespace-nowrap rounded-2xl flex items-center justify-center gap-1.5 text-xs font-bold transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
             darkSurface ? "text-neutral-100" : "text-neutral-800"
           }`}
         >
           {darkSurface ? (
             <>
-              <Sun className="w-4 h-4 text-amber-400" />
-              <span className="hidden sm:inline">Light</span>
+              <Sun className="w-4 h-4 shrink-0 text-amber-400" />
+              <span>Light</span>
             </>
           ) : (
             <>
-              <Moon className="w-4 h-4 text-neutral-700" />
-              <span className="hidden sm:inline">Dark</span>
+              <Moon className="w-4 h-4 shrink-0 text-neutral-700" />
+              <span>Dark</span>
             </>
           )}
         </button>
@@ -445,31 +464,82 @@ export function NeumorphicAuthScreen({
       {/* =====================================================================
           MAIN CENTER COLUMN
          ===================================================================== */}
-      <div className="relative z-20 w-full max-w-[390px] flex flex-col items-center my-auto">
+      <div
+        className={`relative z-20 w-full flex flex-col items-center my-auto py-4 sm:py-6 ${
+          mode === "REGISTER" ? "max-w-[600px]" : "max-w-[400px]"
+        }`}
+      >
         {/* HEADLINE & SPACED SUBTITLE */}
-        <div className="mt-2 sm:mt-4 text-center">
-          <h1
-            className={`text-[30px] sm:text-[34px] font-extrabold tracking-tight leading-tight ${
-              darkSurface ? "text-white" : "text-neutral-900"
-            }`}
-          >
-            {mode === "LOGIN"
-              ? "Welcome Back"
-              : mode === "REGISTER"
-              ? "Create Account"
-              : "Apply Referral"}
-          </h1>
+        <div className="mt-1 sm:mt-2 text-center w-full">
+          <div className="flex items-center justify-start gap-2.5 sm:gap-3 text-left">
+            <Link
+              href="/"
+              aria-label="Back to website"
+              title="Back to website"
+              style={squircleTileStyle}
+              className={`h-9 w-9 sm:h-10 sm:w-10 shrink-0 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 ${
+                darkSurface ? "text-white" : "text-neutral-900"
+              }`}
+            >
+              <ArrowLeft className="w-4 h-4 stroke-[2.4]" />
+            </Link>
+            <h1
+              className={`text-[24px] sm:text-[32px] font-extrabold tracking-tight leading-tight ${
+                darkSurface ? "text-white" : "text-neutral-900"
+              }`}
+            >
+              {mode === "LOGIN"
+                ? "Partner Login"
+                : mode === "REGISTER"
+                  ? "LET'S CREATE VALUE TOGETHER."
+                  : mode === "FORGOT"
+                    ? "Reset Password"
+                    : "Apply Referral"}
+            </h1>
+          </div>
           <p
-            className={`mt-1.5 text-xs sm:text-[13px] font-medium tracking-[0.22em] ${
-              darkSurface ? "text-neutral-400" : "text-neutral-500"
-            }`}
+            className={`mt-1.5 text-xs sm:text-[13px] font-medium leading-relaxed ${
+              mode === "REGISTER"
+                ? "tracking-normal max-w-md mx-auto"
+                : "tracking-[0.22em]"
+            } ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
           >
             {mode === "LOGIN"
-              ? "Sign in to continue"
+              ? "Sign in to your partner dashboard"
               : mode === "REGISTER"
-              ? "Sign up to start earning"
-              : "Enter your partner code"}
+                ? "Join the Identifine Partner Network across Xtreme Cardz, Identifine & Xtreme Cr8tivity."
+                : mode === "FORGOT"
+                  ? "Verify your registered email & phone"
+                  : "Enter your partner code"}
           </p>
+
+          {mode === "REGISTER" && !applicationPending && (
+            <div className="mt-4 w-full flex items-center justify-center gap-2.5">
+              {partnerStep === 2 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setPartnerStep(1);
+                  }}
+                  aria-label="Back to Step 1"
+                  title="Back to Step 1"
+                  style={squircleTileStyle}
+                  className={`h-8 w-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+                    darkSurface ? "text-neutral-200" : "text-neutral-800"
+                  }`}
+                >
+                  <ArrowLeft className="w-4 h-4 stroke-[2.3]" />
+                </button>
+              )}
+              <div
+                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                className="inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] bg-[#F59E0B] text-black shadow-sm"
+              >
+                <span>Step {partnerStep}</span>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Error / Info Alert Banner */}
@@ -598,61 +668,580 @@ export function NeumorphicAuthScreen({
               </button>
             </form>
           )
-        ) : (
+        ) : mode === "FORGOT" ? (
           <form
-            onSubmit={handleAuthSubmit}
+            onSubmit={handleResetPasswordSubmit}
             className="mt-6 w-full space-y-3.5"
           >
-            {mode === "REGISTER" && (
-              /* Full Name Pill */
+            <div
+              style={inputPillStyle}
+              className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+            >
+              <Mail
+                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                  darkSurface ? "text-neutral-400" : "text-neutral-500"
+                }`}
+              />
+              <input
+                type="email"
+                required
+                placeholder="Registered Email Address"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                  darkSurface
+                    ? "text-white placeholder-neutral-400"
+                    : "text-neutral-900 placeholder-neutral-500"
+                }`}
+              />
+            </div>
+
+            <div
+              style={inputPillStyle}
+              className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+            >
+              <Phone
+                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                  darkSurface ? "text-neutral-400" : "text-neutral-500"
+                }`}
+              />
+              <input
+                type="tel"
+                required
+                placeholder="Registered Phone Number"
+                value={resetPhone}
+                onChange={(e) => setResetPhone(e.target.value)}
+                className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                  darkSurface
+                    ? "text-white placeholder-neutral-400"
+                    : "text-neutral-900 placeholder-neutral-500"
+                }`}
+              />
+            </div>
+
+            <div
+              style={inputPillStyle}
+              className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+            >
+              <Lock
+                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                  darkSurface ? "text-neutral-400" : "text-neutral-500"
+                }`}
+              />
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                minLength={4}
+                placeholder="New Password"
+                value={resetNewPassword}
+                onChange={(e) => setResetNewPassword(e.target.value)}
+                className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                  darkSurface
+                    ? "text-white placeholder-neutral-400"
+                    : "text-neutral-900 placeholder-neutral-500"
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className={`shrink-0 transition cursor-pointer ${
+                  darkSurface
+                    ? "text-neutral-400 hover:text-white"
+                    : "text-neutral-500 hover:text-neutral-900"
+                }`}
+              >
+                {showPassword ? (
+                  <Eye className="w-5 h-5 stroke-[1.9]" />
+                ) : (
+                  <EyeOff className="w-5 h-5 stroke-[1.9]" />
+                )}
+              </button>
+            </div>
+
+            <div className="pt-1.5">
+              <button
+                type="submit"
+                disabled={loading}
+                style={ctaPillStyle}
+                className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+              >
+                <span>{loading ? "Resetting..." : "Update Password"}</span>
+                <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
+                  <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
+                </span>
+              </button>
+            </div>
+
+            <div
+              className={`rounded-2xl border p-3.5 text-center text-xs space-y-1.5 ${
+                darkSurface
+                  ? "border-white/10 bg-white/5 text-neutral-300"
+                  : "border-neutral-300/80 bg-white/60 text-neutral-600"
+              }`}
+            >
+              <div>Forgot which email or phone number you registered with?</div>
+              <a
+                href={`https://wa.me/2349030001851?text=${encodeURIComponent(
+                  "Hello Identifine Support, I need help recovering my Partner Network account password.",
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+              >
+                <span>Contact Identifine Support on WhatsApp &rarr;</span>
+              </a>
+            </div>
+          </form>
+        ) : mode === "REGISTER" ? (
+          applicationPending ? (
+            <div
+              style={inputPillStyle}
+              className="mt-6 w-full rounded-3xl p-6 sm:p-8 text-center space-y-4"
+            >
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F59E0B]/20 text-[#D97706]">
+                <CheckCircle2 className="w-7 h-7" />
+              </div>
+              <h2
+                className={`text-xl font-extrabold ${
+                  darkSurface ? "text-white" : "text-neutral-900"
+                }`}
+              >
+                Partner Application Received
+              </h2>
+              <p
+                className={`text-xs sm:text-sm leading-relaxed ${
+                  darkSurface ? "text-neutral-300" : "text-neutral-600"
+                }`}
+              >
+                Thank you for applying to the{" "}
+                <strong>Identifine Partner Network</strong>. Your application is
+                currently <strong>pending review</strong> by our team. Once
+                approved, you can sign in to access your partner dashboard with
+                your reserved partner ID{" "}
+                <strong className="font-mono">{submittedPartnerCode}</strong>.
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setApplicationPending(false);
+                    switchMode("LOGIN");
+                  }}
+                  style={ctaPillStyle}
+                  className="w-full sm:w-auto rounded-full px-6 py-3 text-xs font-bold text-white cursor-pointer"
+                >
+                  Go to Partner Login
+                </button>
+                <Link
+                  href="/"
+                  className={`w-full sm:w-auto rounded-full border px-6 py-3 text-xs font-bold ${
+                    darkSurface
+                      ? "border-white/20 text-white hover:bg-white/10"
+                      : "border-neutral-300 text-neutral-800 hover:bg-neutral-100"
+                  }`}
+                >
+                  Back to Home
+                </Link>
+              </div>
+            </div>
+          ) : partnerStep === 1 ? (
+            <div className="mt-8 w-full space-y-7">
+              {/* Business Opportunity Multi-Select */}
+              <div className="space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+                  <label
+                    className={`text-xs sm:text-[13px] font-bold uppercase tracking-[0.14em] ${
+                      darkSurface ? "text-neutral-200" : "text-neutral-800"
+                    }`}
+                  >
+                    Which business opportunities interest you?
+                  </label>
+                  <span
+                    className={`text-[11px] font-medium ${
+                      darkSurface ? "text-neutral-400" : "text-neutral-500"
+                    }`}
+                  >
+                    Select 1 or more
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3.5">
+                  {BUSINESS_OPPORTUNITIES.map(
+                    ({ id, title, badge, desc, logoLight, logoDark }) => {
+                      const isSelected = selectedBusinesses.includes(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => toggleBusinessInterest(id)}
+                          style={inputPillStyle}
+                          className={`w-full text-left rounded-2xl p-4 sm:p-5 transition-all cursor-pointer border-2 ${
+                            isSelected
+                              ? darkSurface
+                                ? "!border-amber-400 ring-1 ring-amber-400/40"
+                                : "!border-black ring-1 ring-black/20"
+                              : "opacity-90 hover:opacity-100"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-3.5">
+                            <div className="flex items-start gap-3.5">
+                              <div
+                                className={`h-11 w-11 rounded-xl flex items-center justify-center shrink-0 mt-0.5 p-2 border ${
+                                  darkSurface
+                                    ? "bg-[#1A1C22] border-white/15"
+                                    : "bg-white border-neutral-200 shadow-sm"
+                                }`}
+                              >
+                                <img
+                                  src={darkSurface ? logoDark : logoLight}
+                                  alt={title}
+                                  className="h-full w-full object-contain"
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span
+                                    className={`text-sm sm:text-[15px] font-extrabold tracking-tight ${
+                                      darkSurface
+                                        ? "text-white"
+                                        : "text-neutral-900"
+                                    }`}
+                                  >
+                                    {title}
+                                  </span>
+                                </div>
+                                <p
+                                  className={`text-xs sm:text-[13px] leading-relaxed ${
+                                    darkSurface
+                                      ? "text-neutral-300"
+                                      : "text-neutral-600"
+                                  }`}
+                                >
+                                  {desc}
+                                </p>
+                              </div>
+                            </div>
+                            <span
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md mt-1 ${
+                                isSelected
+                                  ? "bg-black text-white"
+                                  : darkSurface
+                                    ? "border border-white/25"
+                                    : "border border-neutral-400"
+                              }`}
+                            >
+                              {isSelected && (
+                                <Check className="w-3.5 h-3.5 stroke-[3]" />
+                              )}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+
+              {/* Partner Profile Type */}
+              <div className="space-y-3 pt-4">
+                <label
+                  className={`block px-1 text-xs sm:text-[13px] font-bold uppercase tracking-[0.14em] ${
+                    darkSurface ? "text-neutral-200" : "text-neutral-800"
+                  }`}
+                >
+                  What best describes you?
+                </label>
+                <div className="flex flex-wrap gap-2.5">
+                  {PARTNER_TYPES.map((type) => {
+                    const active = partnerType === type;
+                    return (
+                      <button
+                        key={type}
+                        type="button"
+                        onClick={() => setPartnerType(type)}
+                        className={`rounded-full px-4 py-2.5 text-xs font-semibold transition cursor-pointer border min-h-[40px] ${
+                          active
+                            ? darkSurface
+                              ? "bg-[#F59E0B] text-black border-[#F59E0B] shadow-sm font-extrabold"
+                              : "bg-black text-white border-black shadow-sm"
+                            : darkSurface
+                              ? "bg-white/10 text-white border-white/25 hover:border-white/50"
+                              : "bg-white/85 text-neutral-800 border-neutral-300 hover:border-black"
+                        }`}
+                      >
+                        {type}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Step 1 Continue CTA */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleContinueToStep2}
+                  style={ctaPillStyle}
+                  className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-sm sm:text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+                >
+                  <span>Continue to Your Details</span>
+                  <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
+                    <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
+                  </span>
+                </button>
+              </div>
+            </div>
+          ) : (
+            <form onSubmit={handleAuthSubmit} className="mt-5 w-full space-y-3">
+              {/* Step 1 Summary Bar + Back */}
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-xs ${
+                  darkSurface
+                    ? "border-white/10 bg-white/5 text-neutral-300"
+                    : "border-neutral-300/80 bg-white/70 text-neutral-700"
+                }`}
+              >
+                <div className="truncate">
+                  <span className="font-bold">Selected:</span>{" "}
+                  {selectedBusinesses.join(", ")} &bull; {partnerType}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPartnerStep(1)}
+                  className="font-bold underline underline-offset-2 shrink-0 cursor-pointer"
+                >
+                  Edit
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {/* Full Name */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <User
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Full Name *"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+
+                {/* Organisation */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <Building2
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Business / Organisation"
+                    value={organization}
+                    onChange={(e) => setOrganization(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+
+                {/* Professional Designation */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <Briefcase
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Professional Role / Title"
+                    value={profession}
+                    onChange={(e) => setProfession(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+
+                {/* Location */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <MapPin
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Location (e.g. Lagos, Abuja)"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+
+                {/* Email */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <Mail
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="email"
+                    required
+                    placeholder="Email Address *"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+
+                {/* Phone */}
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+                >
+                  <Phone
+                    className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                  />
+                  <input
+                    type="tel"
+                    required
+                    placeholder="Telephone / WhatsApp *"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* Network Description */}
               <div
                 style={inputPillStyle}
-                className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+                className="flex items-start gap-3 rounded-[20px] px-4 py-3"
               >
-                <User
-                  className={`w-5 h-5 shrink-0 stroke-[1.9] ${
-                    darkSurface ? "text-neutral-400" : "text-neutral-500"
-                  }`}
+                <FileText
+                  className={`w-4 h-4 shrink-0 mt-1 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
                 />
-                <input
-                  type="text"
-                  required
-                  placeholder="Full Name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                <textarea
+                  rows={2}
+                  placeholder="Briefly describe your business, client relationships, or market access..."
+                  value={networkDescription}
+                  onChange={(e) => setNetworkDescription(e.target.value)}
+                  className={`w-full bg-transparent text-sm font-medium focus:outline-none resize-none ${
                     darkSurface
                       ? "text-white placeholder-neutral-400"
                       : "text-neutral-900 placeholder-neutral-500"
                   }`}
                 />
               </div>
-            )}
 
+              {/* Password */}
+              <div
+                style={inputPillStyle}
+                className="flex items-center gap-3 rounded-[20px] px-4 py-3"
+              >
+                <Lock
+                  className={`w-4 h-4 shrink-0 ${darkSurface ? "text-neutral-400" : "text-neutral-500"}`}
+                />
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={4}
+                  placeholder="Create Partner Account Password *"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                    darkSurface
+                      ? "text-white placeholder-neutral-400"
+                      : "text-neutral-900 placeholder-neutral-500"
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className={`shrink-0 transition cursor-pointer ${
+                    darkSurface
+                      ? "text-neutral-400 hover:text-white"
+                      : "text-neutral-500 hover:text-neutral-900"
+                  }`}
+                >
+                  {showPassword ? (
+                    <Eye className="w-4 h-4" />
+                  ) : (
+                    <EyeOff className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+
+              {/* Submit Partner Application Button */}
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  disabled={loading}
+                  style={ctaPillStyle}
+                  className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-sm sm:text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                >
+                  <span>
+                    {loading
+                      ? "Activating Partner Account..."
+                      : "Submit Partner Application"}
+                  </span>
+                  <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
+                    <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
+                  </span>
+                </button>
+              </div>
+            </form>
+          )
+        ) : (
+          <form onSubmit={handleAuthSubmit} className="mt-6 w-full space-y-3.5">
             {/* Email / Username Pill */}
             <div
               style={inputPillStyle}
               className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
             >
-              {mode === "REGISTER" ? (
-                <Mail
-                  className={`w-5 h-5 shrink-0 stroke-[1.9] ${
-                    darkSurface ? "text-neutral-400" : "text-neutral-500"
-                  }`}
-                />
-              ) : (
-                <User
-                  className={`w-5 h-5 shrink-0 stroke-[1.9] ${
-                    darkSurface ? "text-neutral-400" : "text-neutral-500"
-                  }`}
-                />
-              )}
+              <User
+                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                  darkSurface ? "text-neutral-400" : "text-neutral-500"
+                }`}
+              />
               <input
                 type="email"
                 required
-                placeholder={
-                  mode === "LOGIN" ? "Username or Email" : "Email Address"
-                }
+                placeholder="Email Address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
@@ -703,7 +1292,7 @@ export function NeumorphicAuthScreen({
               </button>
             </div>
 
-            {/* Remember Me Checkbox + Forgot Password / Mode Link */}
+            {/* Remember Me Checkbox + Forgot Password Link */}
             <div className="flex items-center justify-between px-1 pt-1">
               <button
                 type="button"
@@ -735,31 +1324,19 @@ export function NeumorphicAuthScreen({
                     darkSurface ? "text-neutral-300" : "text-neutral-700"
                   }`}
                 >
-                  {mode === "LOGIN" ? "Remember Me" : "Keep Me Signed In"}
+                  Remember Me
                 </span>
               </button>
 
-              {mode === "LOGIN" ? (
-                <button
-                  type="button"
-                  onClick={handleForgotPassword}
-                  className={`text-xs sm:text-[13px] font-bold hover:underline cursor-pointer ${
-                    darkSurface ? "text-neutral-300" : "text-neutral-700"
-                  }`}
-                >
-                  Forgot Password?
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => switchMode("REFEREE")}
-                  className={`text-xs sm:text-[13px] font-bold hover:underline cursor-pointer ${
-                    darkSurface ? "text-neutral-300" : "text-neutral-700"
-                  }`}
-                >
-                  Have a Code?
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={handleForgotPassword}
+                className={`text-xs sm:text-[13px] font-bold hover:underline cursor-pointer ${
+                  darkSurface ? "text-neutral-300" : "text-neutral-700"
+                }`}
+              >
+                Forgot Password?
+              </button>
             </div>
 
             {/* 4. SCULPTED 3D DARK-GRAY PILL CTA BUTTON WITH RIGHT CIRCLE ARROW */}
@@ -770,15 +1347,7 @@ export function NeumorphicAuthScreen({
                 style={ctaPillStyle}
                 className="relative flex h-[54px] sm:h-[60px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-base sm:text-[17px] font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
-                <span>
-                  {loading
-                    ? mode === "LOGIN"
-                      ? "Signing In..."
-                      : "Creating Account..."
-                    : mode === "LOGIN"
-                    ? "Login"
-                    : "Sign Up"}
-                </span>
+                <span>{loading ? "Signing In..." : "Login"}</span>
                 <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 text-white stroke-[2.4]" />
                 </span>
@@ -787,120 +1356,53 @@ export function NeumorphicAuthScreen({
           </form>
         )}
 
-        {/* =================================================================
-            5. "OR CONTINUE WITH" DARK-GRAY DIVIDER + FULL-COLOR SOCIAL SQUIRCLES
-           ================================================================= */}
-        <div className="mt-6 sm:mt-7 w-full flex items-center gap-3 px-2">
-          <div className="h-[1.5px] flex-1 bg-[#4B5563]" />
-          <span
-            className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.2em] ${
-              darkSurface ? "text-neutral-300" : "text-[#374151]"
-            }`}
-          >
-            OR CONTINUE WITH
-          </span>
-          <div className="h-[1.5px] flex-1 bg-[#4B5563]" />
-        </div>
-
-        {/* 3 Raised Neumorphic Social Squircles — Full Official Brand Colors */}
-        <div className="mt-4 sm:mt-5 flex items-center justify-center gap-4 sm:gap-5">
-          {/* Google Full-Color Squircle */}
-          <button
-            type="button"
-            onClick={() => handleQuickSocialClick("Google")}
-            aria-label="Continue with Google"
-            style={squircleTileStyle}
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-[20px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" className="h-6 w-6">
-              <path
-                fill="#EA4335"
-                d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.8H12z"
-              />
-              <path
-                fill="#34A853"
-                d="M3.2 7.3l3.2 2.4C7.2 7.4 9.4 5.7 12 5.7c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 3 14.7 2 12 2 8.1 2 4.8 4.2 3.2 7.3z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M12 22c2.6 0 4.8-.9 6.4-2.4l-3-2.5c-.8.6-1.9 1-3.4 1-2.6 0-4.8-1.8-5.6-4.2l-3.2 2.5C4.8 19.7 8.1 22 12 22z"
-              />
-              <path
-                fill="#4285F4"
-                d="M21.6 12.2c0-.7-.1-1.2-.2-1.8H12v3.9h5.5c-.3 1.3-1.1 2.4-2.1 3.1l3 2.5c1.8-1.6 3.2-4.1 3.2-7.7z"
-              />
-            </svg>
-          </button>
-
-          {/* WhatsApp Full-Color Green Squircle (Opens Referral Code / WhatsApp) */}
-          <button
-            type="button"
-            onClick={() => handleQuickSocialClick("REFEREE")}
-            title="Have a Referral Code?"
-            aria-label="Enter a Partner Referral Code"
-            style={squircleTileStyle}
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-[20px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-          >
-            <div
-              style={{ backgroundColor: "#25D366" }}
-              className="h-9 w-9 rounded-full flex items-center justify-center shadow-sm"
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="20"
-                height="20"
-                fill="#FFFFFF"
-                className="h-5 w-5 shrink-0"
-              >
-                <path d="M12.03 2C6.51 2 2.04 6.48 2.04 12c0 1.97.57 3.81 1.56 5.36L2 22l4.78-1.54A9.93 9.93 0 0 0 12.03 22c5.52 0 9.99-4.48 9.99-10S17.55 2 12.03 2zm5.82 14.12c-.25.7-1.45 1.34-2.01 1.42-.52.08-1.18.11-1.9-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.93 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.51-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.79 1.3 1.69 2.11 1.16 1.04 2.14 1.36 2.44 1.51.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.58.35.08.13.08.73-.17 1.43z" />
-              </svg>
-            </div>
-          </button>
-
-          {/* Facebook Full-Color Blue Squircle */}
-          <button
-            type="button"
-            onClick={() => handleQuickSocialClick("Facebook")}
-            aria-label="Continue with Facebook"
-            style={squircleTileStyle}
-            className="h-14 w-14 sm:h-16 sm:w-16 rounded-[20px] flex items-center justify-center transition-transform hover:-translate-y-0.5 active:scale-95 cursor-pointer"
-          >
-            <svg viewBox="0 0 24 24" className="h-7 w-7 fill-[#1877F2]">
-              <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Seamless Login <-> Sign Up Switcher */}
+        {/* Seamless Login <-> Become a Partner + Referee Code Entry (Side by Side) */}
         <div
-          className={`mt-6 text-xs sm:text-[13px] font-semibold ${
+          className={`mt-6 w-full flex flex-wrap items-center justify-center gap-x-4 gap-y-2.5 text-xs sm:text-[13px] font-semibold ${
             darkSurface ? "text-neutral-400" : "text-neutral-600"
           }`}
         >
-          {mode === "LOGIN" ? (
+          <div>
+            {mode === "LOGIN" ? (
+              <>
+                New to the Partner Network?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("REGISTER")}
+                  className={`font-extrabold underline underline-offset-4 cursor-pointer ${
+                    darkSurface ? "text-neutral-200" : "text-neutral-800"
+                  }`}
+                >
+                  Become a Partner
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{" "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("LOGIN")}
+                  className={`font-extrabold underline underline-offset-4 cursor-pointer ${
+                    darkSurface ? "text-neutral-200" : "text-neutral-800"
+                  }`}
+                >
+                  Sign In
+                </button>
+              </>
+            )}
+          </div>
+
+          {mode !== "REFEREE" && (
             <>
-              New partner?{" "}
+              <span className="hidden sm:inline opacity-40">|</span>
               <button
                 type="button"
-                onClick={() => switchMode("REGISTER")}
-                className={`font-extrabold underline underline-offset-4 cursor-pointer ${
-                  darkSurface ? "text-neutral-200" : "text-neutral-800"
+                onClick={() => switchMode("REFEREE")}
+                className={`inline-flex items-center gap-1.5 font-extrabold underline underline-offset-4 cursor-pointer ${
+                  darkSurface ? "text-amber-400" : "text-neutral-900"
                 }`}
               >
-                Create Account
-              </button>
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={() => switchMode("LOGIN")}
-                className={`font-extrabold underline underline-offset-4 cursor-pointer ${
-                  darkSurface ? "text-neutral-200" : "text-neutral-800"
-                }`}
-              >
-                Sign In
+                <span>Were you referred? Enter Referral Code</span>
               </button>
             </>
           )}

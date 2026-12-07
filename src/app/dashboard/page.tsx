@@ -27,6 +27,8 @@ import {
   Eye,
   Save,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 const NIGERIAN_BANKS = [
@@ -120,6 +122,9 @@ export default function AffiliateDashboardPage() {
   const [showLeadModal, setShowLeadModal] = useState<boolean>(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState<boolean>(false);
   const [showBankModal, setShowBankModal] = useState<boolean>(false);
+  const [isEditingBank, setIsEditingBank] = useState<boolean>(false);
+  const [showWelcomeBankModal, setShowWelcomeBankModal] = useState<boolean>(false);
+  const [isDarkTheme, setIsDarkTheme] = useState<boolean>(false);
 
   // Form states — Submit a Business Lead
   const [businessName, setBusinessName] = useState("");
@@ -145,6 +150,15 @@ export default function AffiliateDashboardPage() {
 
     try {
       const res = await fetch(`/api/platform?userId=${activeId}`);
+      if (res.status === 404) {
+        localStorage.removeItem("xtrem_user_id");
+        localStorage.removeItem("xtrem_user_name");
+        localStorage.removeItem("xtrem_user_role");
+        localStorage.removeItem("xtrem_user_code");
+        window.dispatchEvent(new Event("xtrem-auth-change"));
+        router.replace("/portal?tab=login");
+        return;
+      }
       const json = await res.json();
       if (res.ok && json.user) {
         setData(json);
@@ -154,9 +168,16 @@ export default function AffiliateDashboardPage() {
         setWithdrawAmount(
           Math.max(
             json.settings.minWithdrawalAmount,
-            json.summary.availableBalance
-          )
+            json.summary.availableBalance,
+          ),
         );
+        if (typeof window !== "undefined") {
+          const seenKey = `xtrem_welcome_bank_${activeId}`;
+          const isNewWelcome = window.location.search.includes("welcome=1");
+          if ((!json.user.bankName || isNewWelcome) && localStorage.getItem(seenKey) !== "1") {
+            setShowWelcomeBankModal(true);
+          }
+        }
       }
     } catch (err) {
       console.error(err);
@@ -167,10 +188,45 @@ export default function AffiliateDashboardPage() {
 
   useEffect(() => {
     loadDashboard();
+    const syncTheme = () => {
+      if (typeof window !== "undefined") {
+        setIsDarkTheme(localStorage.getItem("theme") === "dark");
+      }
+    };
+    syncTheme();
     window.addEventListener("xtrem-auth-change", loadDashboard);
-    return () =>
+    window.addEventListener("theme-change", syncTheme);
+    return () => {
       window.removeEventListener("xtrem-auth-change", loadDashboard);
+      window.removeEventListener("theme-change", syncTheme);
+    };
   }, []);
+
+  const toggleDashboardTheme = () => {
+    const nextDark = !isDarkTheme;
+    setIsDarkTheme(nextDark);
+    const nextTheme = nextDark ? "dark" : "light";
+    localStorage.setItem("theme", nextTheme);
+    const root = document.documentElement;
+    if (nextDark) {
+      root.classList.remove("light");
+      root.classList.add("dark");
+    } else {
+      root.classList.remove("dark");
+      root.classList.add("light");
+    }
+    window.dispatchEvent(new Event("theme-change"));
+  };
+
+  const dismissWelcomeBankModal = (openBankForm = false) => {
+    if (typeof window !== "undefined" && data?.user?.id) {
+      localStorage.setItem(`xtrem_welcome_bank_${data.user.id}`, "1");
+    }
+    setShowWelcomeBankModal(false);
+    if (openBankForm) {
+      setShowBankModal(true);
+    }
+  };
 
   const filteredReferrals = useMemo(() => {
     const list = data?.referrals || [];
@@ -180,7 +236,7 @@ export default function AffiliateDashboardPage() {
       (r: any) =>
         r.businessName?.toLowerCase().includes(q) ||
         r.contactName?.toLowerCase().includes(q) ||
-        r.invoiceNumber?.toLowerCase().includes(q)
+        r.invoiceNumber?.toLowerCase().includes(q),
     );
   }, [data, searchQuery]);
 
@@ -191,7 +247,7 @@ export default function AffiliateDashboardPage() {
     return list.filter(
       (w: any) =>
         w.bankName?.toLowerCase().includes(q) ||
-        w.accountNumber?.toLowerCase().includes(q)
+        w.accountNumber?.toLowerCase().includes(q),
     );
   }, [data, searchQuery]);
 
@@ -228,7 +284,7 @@ export default function AffiliateDashboardPage() {
     window.open(
       `https://wa.me/?text=${encodeURIComponent(text)}`,
       "_blank",
-      "noopener,noreferrer"
+      "noopener,noreferrer",
     );
   };
 
@@ -324,8 +380,8 @@ export default function AffiliateDashboardPage() {
       setShowWithdrawModal(false);
       setFormSuccess(
         `Withdrawal of ${currency}${Number(
-          withdrawAmount
-        ).toLocaleString()} requested! Your bank account will be credited within 3 working hours.`
+          withdrawAmount,
+        ).toLocaleString()} requested! Your bank account will be credited within 3 working hours.`,
       );
       setTimeout(() => setFormSuccess(""), 6000);
       loadDashboard();
@@ -338,16 +394,16 @@ export default function AffiliateDashboardPage() {
 
   const unlockPct = Math.min(
     100,
-    Math.max(0, summary.thresholdProgressPercent || 0)
+    Math.max(0, summary.thresholdProgressPercent || 0),
   );
   const paidCount = referrals.filter(
-    (r: any) => r.status === "PAID_CUSTOMER"
+    (r: any) => r.status === "PAID_CUSTOMER",
   ).length;
   const totalEarned =
     summary.totalEarned ??
     referrals.reduce(
       (acc: number, r: any) => acc + (r.earnedCommission || 0),
-      0
+      0,
     );
   const pendingCommission =
     summary.pendingCommission ??
@@ -376,17 +432,11 @@ export default function AffiliateDashboardPage() {
       icon: LayoutDashboard,
     },
     {
-      id: "SHARE_KIT",
-      label: "Share Kit",
-      shortLabel: "Share",
-      icon: Share2,
-    },
-    {
       id: "REFERRALS",
       label: "My Customers",
       shortLabel: "Clients",
       icon: Briefcase,
-      badge: referrals.length,
+      badge: referrals.length > 0 ? referrals.length : undefined,
     },
     {
       id: "PAYOUTS",
@@ -401,10 +451,10 @@ export default function AffiliateDashboardPage() {
     activeTab === "OVERVIEW"
       ? "My Partner Home"
       : activeTab === "SHARE_KIT"
-      ? "Pictures & Messages to Share"
-      : activeTab === "REFERRALS"
-      ? "My Customers"
-      : "My Payouts";
+        ? "Pictures & Messages to Share"
+        : activeTab === "REFERRALS"
+          ? "My Customers"
+          : "My Payouts";
 
   return (
     <div className="space-y-4">
@@ -467,11 +517,14 @@ export default function AffiliateDashboardPage() {
                   }}
                 >
                   <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-b from-[#232732] to-[#12141A] border border-white/10">
-                    <img
-                      src="/identifine-icon.png"
-                      alt="Partner"
-                      className="h-11 w-auto object-contain drop-shadow"
-                    />
+                    <span className="font-extrabold text-2xl tracking-wider text-white select-none">
+                      {(user.name || "P")
+                        .trim()
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part: string) => part[0]?.toUpperCase() || "")
+                        .join("")}
+                    </span>
                   </div>
                   <span
                     title="Active Partner"
@@ -532,7 +585,10 @@ export default function AffiliateDashboardPage() {
 
                 <button
                   type="button"
-                  onClick={() => setShowBankModal(true)}
+                  onClick={() => {
+                    setIsEditingBank(!user.bankName);
+                    setShowBankModal(true);
+                  }}
                   className="btn-3d-obsidian w-full flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-[13px] font-semibold opacity-90 hover:opacity-100 cursor-pointer"
                 >
                   <span className="icon-3d-orb-dark flex h-7 w-7 shrink-0 items-center justify-center rounded-xl">
@@ -540,7 +596,50 @@ export default function AffiliateDashboardPage() {
                   </span>
                   <span className="truncate">Bank Account</span>
                 </button>
+
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="btn-3d-obsidian w-full flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-[13px] font-semibold opacity-90 hover:opacity-100 cursor-pointer"
+                >
+                  <span className="icon-3d-orb-dark flex h-7 w-7 shrink-0 items-center justify-center rounded-xl">
+                    <LogOut className="w-3.5 h-3.5 stroke-[2.3]" />
+                  </span>
+                  <span className="truncate">Sign Out</span>
+                </button>
               </nav>
+            </div>
+
+            {/* 2B. Partner Code & Copy Code Card (Right above Share & Earn) */}
+            <div
+              className="rounded-[22px] p-3.5 space-y-2"
+              style={{
+                background: "linear-gradient(160deg, #1E222D 0%, #13161E 100%)",
+                border: "1.5px solid rgba(255, 255, 255, 0.10)",
+                boxShadow:
+                  "inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 8px 20px rgba(0, 0, 0, 0.35)",
+              }}
+            >
+              <div className="text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-400">
+                Your Partner Code
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-mono text-xs font-black tracking-wider text-white truncate">
+                  {referralCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={copyReferralCode}
+                  className="btn-3d-pearl shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold cursor-pointer"
+                >
+                  {copiedCode ? (
+                    <Check className="w-3 h-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3 h-3" />
+                  )}
+                  <span>{copiedCode ? "Copied" : "Copy Code"}</span>
+                </button>
+              </div>
             </div>
 
             {/* 3. Bottom Sculpted 3D Inset Card (Share Referral Link) */}
@@ -563,7 +662,9 @@ export default function AffiliateDashboardPage() {
                 </div>
                 <p className="text-[11px] text-neutral-400 leading-snug">
                   Invite companies with{" "}
-                  <strong className="font-mono text-white">{referralCode}</strong>
+                  <strong className="font-mono text-white">
+                    {referralCode}
+                  </strong>
                 </p>
               </div>
 
@@ -579,17 +680,21 @@ export default function AffiliateDashboardPage() {
               </button>
             </div>
 
-            {/* Bottom Sidebar Sign Out Button */}
+            {/* Bottom Sidebar Light / Dark Mode Toggle (Shifted to where Sign Out was) */}
             <div className="pt-3 border-t border-white/10">
               <button
                 type="button"
-                onClick={handleSignOut}
+                onClick={toggleDashboardTheme}
                 className="btn-3d-obsidian w-full flex items-center justify-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-extrabold cursor-pointer"
               >
                 <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-xl">
-                  <LogOut className="w-3.5 h-3.5" />
+                  {isDarkTheme ? (
+                    <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5 text-neutral-200" />
+                  )}
                 </span>
-                <span>Sign Out</span>
+                <span>{isDarkTheme ? "Light Mode" : "Dark Mode"}</span>
               </button>
             </div>
           </aside>
@@ -602,11 +707,14 @@ export default function AffiliateDashboardPage() {
             <div className="flex lg:hidden items-center justify-between gap-2 px-0.5">
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="icon-3d-orb-dark flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/60">
-                  <img
-                    src="/identifine-icon.png"
-                    alt="Partner"
-                    className="h-5 w-auto object-contain"
-                  />
+                  <span className="font-extrabold text-xs tracking-wider text-white select-none">
+                    {(user.name || "P")
+                      .trim()
+                      .split(/\s+/)
+                      .slice(0, 2)
+                      .map((part: string) => part[0]?.toUpperCase() || "")
+                      .join("")}
+                  </span>
                 </div>
                 <div className="min-w-0">
                   <div className="text-sm font-extrabold text-neutral-900 truncate">
@@ -618,7 +726,21 @@ export default function AffiliateDashboardPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={copyReferralCode}
+                  title="Copy Your Partner Code"
+                  className="btn-3d-pearl inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[11px] font-extrabold cursor-pointer"
+                >
+                  <span className="font-mono">{referralCode}</span>
+                  {copiedCode ? (
+                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>{copiedCode ? "Copied" : "Copy"}</span>
+                </button>
                 <button
                   type="button"
                   onClick={shareOnWhatsApp}
@@ -626,19 +748,6 @@ export default function AffiliateDashboardPage() {
                   className="btn-3d-obsidian flex h-10 w-10 items-center justify-center rounded-2xl cursor-pointer"
                 >
                   <Share2 className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setFormError("");
-                    setShowLeadModal(true);
-                  }}
-                  className="btn-3d-obsidian inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-3.5 py-1.5 text-xs font-extrabold cursor-pointer"
-                >
-                  <span className="icon-3d-orb-dark flex h-6 w-6 items-center justify-center rounded-full">
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </span>
-                  <span>Add</span>
                 </button>
               </div>
             </div>
@@ -671,20 +780,6 @@ export default function AffiliateDashboardPage() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    setFormError("");
-                    setShowLeadModal(true);
-                  }}
-                  className="hidden lg:inline-flex btn-3d-obsidian shrink-0 items-center gap-2 rounded-full pl-1.5 pr-4 py-1.5 text-xs font-extrabold cursor-pointer"
-                >
-                  <span className="icon-3d-orb-dark flex h-6 w-6 items-center justify-center rounded-full">
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                  </span>
-                  <span>Add Client</span>
-                </button>
-
-                <button
-                  type="button"
                   onClick={() => setActiveTab("REFERRALS")}
                   title="Referrals"
                   className="hidden lg:flex btn-3d-obsidian relative h-10 w-10 shrink-0 items-center justify-center rounded-2xl cursor-pointer"
@@ -704,274 +799,37 @@ export default function AffiliateDashboardPage() {
                =============================================================== */}
             {activeTab === "OVERVIEW" && (
               <div className="space-y-4 sm:space-y-5">
-                {/* Banner: Wallet & Instant Withdrawal Unlock (Sculpted Light Gray) */}
-                <div
-                  style={lightCard3D}
-                  className="rounded-[24px] sm:rounded-[26px] p-4 sm:p-6 space-y-4"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
-                    <div>
-                      <span className="text-[11px] sm:text-xs font-bold uppercase tracking-[0.16em] text-neutral-500">
-                        My Money Ready to Withdraw
-                      </span>
-                      <div className="font-mono text-3xl sm:text-4xl font-black text-neutral-900 mt-1">
-                        {currency}
-                        {summary.availableBalance.toLocaleString()}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setFormError("");
-                        if (summary.canWithdraw) {
-                          setShowWithdrawModal(true);
-                        }
-                      }}
-                      disabled={!summary.canWithdraw}
-                      className={`btn-3d-obsidian w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2.5 rounded-full pl-2 pr-5 py-2.5 text-xs font-extrabold ${
-                        summary.canWithdraw
-                          ? "cursor-pointer"
-                          : "opacity-80 cursor-not-allowed"
-                      }`}
-                    >
-                      {summary.canWithdraw ? (
-                        <>
-                          <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
-                            <Unlock className="w-3.5 h-3.5 text-emerald-400" />
-                          </span>
-                          <span>Send Money to My Bank</span>
-                        </>
-                      ) : (
-                        <>
-                          <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
-                            <Lock className="w-3.5 h-3.5" />
-                          </span>
-                          <span className="truncate">
-                            Need {currency}
-                            {summary.amountRemainingToUnlock.toLocaleString()}{" "}
-                            more
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  {/* 3 Giant 1-Tap Numbered Actions (All Unified Sidebar Button Color) */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={shareOnWhatsApp}
-                      className="btn-3d-obsidian flex items-center gap-3 rounded-2xl p-3 text-left cursor-pointer"
-                    >
-                      <span className="icon-3d-orb-dark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                        <Share2 className="w-4 h-4 text-emerald-400" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-black text-white">
-                          1. Share on WhatsApp
-                        </div>
-                        <div className="text-[10px] font-medium text-neutral-300 truncate">
-                          Tap to send your code
-                        </div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFormError("");
-                        setShowLeadModal(true);
-                      }}
-                      className="btn-3d-obsidian flex items-center gap-3 rounded-2xl p-3 text-left cursor-pointer"
-                    >
-                      <span className="icon-3d-orb-dark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                        <Plus className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-black text-white">
-                          2. Add Customer
-                        </div>
-                        <div className="text-[10px] font-medium text-neutral-300 truncate">
-                          Type name &amp; phone
-                        </div>
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setShowBankModal(true)}
-                      className="btn-3d-obsidian flex items-center gap-3 rounded-2xl p-3 text-left cursor-pointer"
-                    >
-                      <span className="icon-3d-orb-dark flex h-9 w-9 shrink-0 items-center justify-center rounded-xl">
-                        <Landmark className="w-4 h-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="text-xs font-black text-white">
-                          3. My Bank Account
-                        </div>
-                        <div className="text-[10px] font-medium text-neutral-300 truncate">
-                          {user.bankName ? user.bankName : "Add bank to get paid"}
-                        </div>
-                      </div>
-                    </button>
-                  </div>
-
-                  {/* Progress Bar */}
-                  <div className="space-y-1.5">
-                    <div className="flex justify-between text-xs">
-                      <span className="font-medium text-neutral-600">
-                        Minimum Payout:{" "}
-                        <strong className="font-mono text-neutral-900">
-                          {currency}
-                          {summary.minThreshold.toLocaleString()}
-                        </strong>
-                      </span>
-                      <span className="font-mono font-bold text-neutral-900">
-                        {unlockPct}%
-                      </span>
-                    </div>
-                    <div className="h-2.5 w-full rounded-full bg-neutral-300 overflow-hidden">
-                      <div
-                        className={`h-full transition-all duration-500 ${
-                          unlockPct >= 50 ? "bg-emerald-600" : "bg-amber-500"
-                        }`}
-                        style={{ width: `${unlockPct}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* 4 Sculpted Light-Gray 3D Icon KPI Buttons (Plain Everyday Words) */}
-                <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-                  {[
-                    {
-                      label: "Money Earned",
-                      value: `${currency}${totalEarned.toLocaleString()}`,
-                      sub: `${paidCount} paid`,
-                      icon: DollarSign,
-                      onClick: () => setActiveTab("REFERRALS"),
-                    },
-                    {
-                      label: "Money Coming",
-                      value: `${currency}${pendingCommission.toLocaleString()}`,
-                      sub: "Waiting to pay",
-                      icon: FileText,
-                      onClick: () => setActiveTab("REFERRALS"),
-                    },
-                    {
-                      label: "Sent to Bank",
-                      value: `${currency}${totalWithdrawn.toLocaleString()}`,
-                      sub: "3hr bank credit",
-                      icon: Landmark,
-                      onClick: () => setActiveTab("PAYOUTS"),
-                    },
-                    {
-                      label: "My Customers",
-                      value: `${referrals.length}`,
-                      sub: `${paidCount} paid`,
-                      icon: Briefcase,
-                      onClick: () => setActiveTab("REFERRALS"),
-                    },
-                  ].map((card) => {
-                    const Icon = card.icon;
-                    return (
-                      <button
-                        key={card.label}
-                        type="button"
-                        onClick={card.onClick}
-                        className="btn-3d-pearl text-left rounded-[22px] sm:rounded-[24px] p-3.5 sm:p-5 space-y-2.5 sm:space-y-3 min-w-0 cursor-pointer"
-                      >
-                        <div className="icon-3d-orb-dark flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-2xl">
-                          <Icon className="w-4 h-4 stroke-[2.3]" />
-                        </div>
-
-                        <div className="min-w-0">
-                          <div className="text-[11px] sm:text-xs font-bold text-neutral-500 truncate">
-                            {card.label}
-                          </div>
-                          <div className="mt-0.5 font-mono text-sm sm:text-xl font-black text-neutral-900 truncate">
-                            {card.value}
-                          </div>
-                          <div className="mt-0.5 text-[10px] sm:text-[11px] font-semibold text-neutral-600 truncate">
-                            {card.sub}
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Bottom Split: Partner Tracking Link Card + Recent Referrals */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5">
-                  <div
-                    style={lightCard3D}
-                    className="xl:col-span-5 rounded-[24px] sm:rounded-[26px] p-4 sm:p-5 space-y-4"
+                {/* Money Earned KPI Button */}
+                <div className="grid grid-cols-1 sm:max-w-xs gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("REFERRALS")}
+                    className="btn-3d-pearl text-left rounded-2xl px-3.5 py-2.5 flex items-center gap-3 min-w-0 cursor-pointer"
                   >
-                    <div className="text-sm font-extrabold text-neutral-900">
-                      Your Partner Link &amp; Bank
+                    <div className="icon-3d-orb-dark flex h-8 w-8 shrink-0 items-center justify-center rounded-xl">
+                      <DollarSign className="w-4 h-4 stroke-[2.3]" />
                     </div>
 
-                    <div className="rounded-2xl border border-neutral-300/80 bg-white/80 p-3.5 space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm sm:text-base font-black tracking-wider text-neutral-900 truncate">
-                          {referralCode}
-                        </span>
-                        <button
-                          onClick={copyReferralCode}
-                          className="btn-3d-obsidian shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1 text-xs font-extrabold cursor-pointer"
-                        >
-                          <span className="icon-3d-orb-dark flex h-5 w-5 items-center justify-center rounded-full">
-                            {copiedCode ? (
-                              <Check className="w-3 h-3 text-emerald-400" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                          </span>
-                          <span>{copiedCode ? "Copied" : "Copy Code"}</span>
-                        </button>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-bold text-neutral-500 truncate leading-tight">
+                        Money Earned
                       </div>
-                      <div className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-200 text-[11px]">
-                        <span className="font-mono text-neutral-600 truncate">
-                          {referralUrl}
-                        </span>
-                        <button
-                          onClick={copyReferralUrl}
-                          className="btn-3d-obsidian shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-2.5 py-1 text-[11px] font-extrabold cursor-pointer"
-                        >
-                          <span className="icon-3d-orb-dark flex h-4 w-4 items-center justify-center rounded-full">
-                            <Link2 className="w-2.5 h-2.5" />
-                          </span>
-                          <span>{copiedUrl ? "Copied!" : "Copy URL"}</span>
-                        </button>
+                      <div className="font-mono text-sm sm:text-base font-black text-neutral-900 truncate leading-tight mt-0.5">
+                        {currency}
+                        {totalEarned.toLocaleString()}
+                      </div>
+                      <div className="text-[10px] font-semibold text-neutral-600 truncate leading-tight">
+                        {paidCount} paid
                       </div>
                     </div>
+                  </button>
+                </div>
 
-                    <div className="rounded-2xl border border-neutral-300/80 bg-white/60 p-3.5 flex items-center justify-between gap-2.5">
-                      <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
-                          Payout Bank
-                        </div>
-                        <div className="text-xs font-bold text-neutral-900 truncate mt-0.5">
-                          {user.bankName
-                            ? `${user.bankName} • ${user.accountNumber}`
-                            : "No bank linked yet"}
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => setShowBankModal(true)}
-                        className="btn-3d-obsidian shrink-0 inline-flex items-center gap-1.5 rounded-full pl-1.5 pr-3 py-1.5 text-xs font-extrabold cursor-pointer"
-                      >
-                        <span className="icon-3d-orb-dark flex h-5 w-5 items-center justify-center rounded-full">
-                          <Landmark className="w-3 h-3" />
-                        </span>
-                        <span>{user.bankName ? "Edit" : "Add"}</span>
-                      </button>
-                    </div>
-                  </div>
-
+                {/* Recent Referrals */}
+                <div className="grid grid-cols-1 gap-4 sm:gap-5">
                   <div
                     style={lightCard3D}
-                    className="xl:col-span-7 rounded-[24px] sm:rounded-[26px] p-4 sm:p-5 space-y-4"
+                    className="rounded-[24px] sm:rounded-[26px] p-4 sm:p-5 space-y-4"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-extrabold text-neutral-900">
@@ -998,14 +856,47 @@ export default function AffiliateDashboardPage() {
                       <div className="divide-y divide-neutral-500/45">
                         {filteredReferrals.slice(0, 4).map((ref: any) => {
                           const isPaid = ref.status === "PAID_CUSTOMER";
+                          const tierCat =
+                            ref.productCategory ||
+                            ref.invoiceItems?.[0]?.productCategory;
+                          const tierLabel =
+                            tierCat === "STANDARD"
+                              ? "Standard"
+                              : tierCat === "PREMIUM"
+                              ? "Premium"
+                              : tierCat === "HIGH_MARGIN"
+                              ? "Luxury"
+                              : tierCat === "CUSTOM"
+                              ? "Custom"
+                              : null;
+                          const tierBadgeClass =
+                            tierCat === "HIGH_MARGIN"
+                              ? "bg-purple-600 text-white"
+                              : tierCat === "PREMIUM"
+                              ? "bg-[#F59E0B] text-black"
+                              : tierCat === "CUSTOM"
+                              ? "bg-blue-600 text-white"
+                              : "bg-neutral-200 text-neutral-900";
                           return (
                             <div
                               key={ref.id}
                               className="py-3 flex items-center justify-between gap-3"
                             >
                               <div className="min-w-0">
-                                <div className="text-xs sm:text-sm font-bold text-neutral-900 truncate">
-                                  {ref.businessName}
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="text-xs sm:text-sm font-bold text-neutral-900 truncate">
+                                    {ref.businessName}
+                                  </span>
+                                  {tierLabel && (
+                                    <span
+                                      className={`rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${tierBadgeClass}`}
+                                    >
+                                      {tierLabel}
+                                      {ref.appliedCommissionRate
+                                        ? ` • ${ref.appliedCommissionRate}%`
+                                        : ""}
+                                    </span>
+                                  )}
                                 </div>
                                 <div className="text-[11px] text-neutral-600 flex flex-wrap items-center gap-2 mt-0.5">
                                   <span>
@@ -1067,14 +958,47 @@ export default function AffiliateDashboardPage() {
                 ) : (
                   filteredReferrals.map((ref: any) => {
                     const isPaid = ref.status === "PAID_CUSTOMER";
+                    const tierCat =
+                      ref.productCategory ||
+                      ref.invoiceItems?.[0]?.productCategory;
+                    const tierLabel =
+                      tierCat === "STANDARD"
+                        ? "Standard"
+                        : tierCat === "PREMIUM"
+                        ? "Premium"
+                        : tierCat === "HIGH_MARGIN"
+                        ? "Luxury"
+                        : tierCat === "CUSTOM"
+                        ? "Custom"
+                        : null;
+                    const tierBadgeClass =
+                      tierCat === "HIGH_MARGIN"
+                        ? "bg-purple-600 text-white"
+                        : tierCat === "PREMIUM"
+                        ? "bg-[#F59E0B] text-black"
+                        : tierCat === "CUSTOM"
+                        ? "bg-blue-600 text-white"
+                        : "bg-neutral-200 text-neutral-900";
                     return (
                       <div
                         key={ref.id}
                         className="py-4 first:pt-1 last:pb-1 flex items-center justify-between gap-3"
                       >
                         <div className="min-w-0">
-                          <div className="text-sm font-extrabold text-neutral-900 truncate">
-                            {ref.businessName}
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-extrabold text-neutral-900 truncate">
+                              {ref.businessName}
+                            </span>
+                            {tierLabel && (
+                              <span
+                                className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider ${tierBadgeClass}`}
+                              >
+                                {tierLabel}
+                                {ref.appliedCommissionRate
+                                  ? ` • ${ref.appliedCommissionRate}%`
+                                  : ""}
+                              </span>
+                            )}
                           </div>
                           <div className="text-xs text-neutral-600 mt-1 flex flex-wrap items-center gap-2">
                             <span>
@@ -1134,10 +1058,67 @@ export default function AffiliateDashboardPage() {
                 PAYOUTS TAB
                =============================================================== */}
             {activeTab === "PAYOUTS" && (
-              <div
-                style={lightCard3D}
-                className="rounded-[24px] sm:rounded-[26px] p-4 sm:p-6 space-y-4"
-              >
+              <div className="space-y-4">
+                {/* Payout Balance & Request Withdrawal Header */}
+                <div
+                  style={lightCard3D}
+                  className="rounded-[24px] sm:rounded-[26px] p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500">
+                      Available Balance
+                    </div>
+                    <div className="font-mono text-2xl sm:text-3xl font-black text-neutral-900 mt-0.5">
+                      {currency}
+                      {summary.availableBalance.toLocaleString()}
+                    </div>
+                    <div className="text-[11px] text-neutral-600 mt-0.5">
+                      Minimum withdrawal: {currency}
+                      {summary.minThreshold.toLocaleString()}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setFormError("");
+                      if (summary.canWithdraw) {
+                        setShowWithdrawModal(true);
+                      }
+                    }}
+                    disabled={!summary.canWithdraw}
+                    className={`btn-3d-obsidian w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2.5 rounded-full pl-2 pr-5 py-2.5 text-xs font-extrabold ${
+                      summary.canWithdraw
+                        ? "cursor-pointer"
+                        : "opacity-75 cursor-not-allowed"
+                    }`}
+                  >
+                    {summary.canWithdraw ? (
+                      <>
+                        <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
+                          <Unlock className="w-3.5 h-3.5 text-emerald-400" />
+                        </span>
+                        <span>Request Withdrawal</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
+                          <Lock className="w-3.5 h-3.5" />
+                        </span>
+                        <span>
+                          Need {currency}
+                          {summary.amountRemainingToUnlock.toLocaleString()} more
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {/* Withdrawal History */}
+                <div
+                  style={lightCard3D}
+                  className="rounded-[24px] sm:rounded-[26px] p-4 sm:p-6 space-y-4"
+                >
                 {filteredWithdrawals.length === 0 ? (
                   <p className="py-12 text-center text-xs text-neutral-500">
                     No withdrawal history yet. Approved payouts settle within 3
@@ -1180,6 +1161,7 @@ export default function AffiliateDashboardPage() {
                     ))}
                   </div>
                 )}
+                </div>
               </div>
             )}
 
@@ -1227,7 +1209,7 @@ export default function AffiliateDashboardPage() {
                           window.open(
                             `https://wa.me/?text=${encodeURIComponent(msg)}`,
                             "_blank",
-                            "noopener,noreferrer"
+                            "noopener,noreferrer",
                           );
                         }}
                         className="btn-3d-obsidian w-full inline-flex items-center justify-center gap-2 rounded-full py-2.5 px-4 text-xs font-extrabold cursor-pointer"
@@ -1278,7 +1260,7 @@ export default function AffiliateDashboardPage() {
                 >
                   {item.shortLabel}
                 </span>
-                {item.badge !== undefined && !active && (
+                {item.badge !== undefined && item.badge > 0 && !active && (
                   <span className="absolute top-1 right-2 h-2 w-2 rounded-full bg-emerald-400" />
                 )}
               </button>
@@ -1287,12 +1269,26 @@ export default function AffiliateDashboardPage() {
 
           <button
             type="button"
-            onClick={() => setShowBankModal(true)}
+            onClick={() => {
+              setIsEditingBank(!user.bankName);
+              setShowBankModal(true);
+            }}
             className="flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 px-1 text-neutral-300 hover:text-white transition cursor-pointer"
           >
             <Landmark className="w-4 h-4 stroke-[2]" />
             <span className="text-[9px] font-semibold leading-none tracking-tight truncate">
               Bank
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="flex flex-col items-center justify-center gap-1 rounded-2xl py-1.5 px-1 text-neutral-300 hover:text-white transition cursor-pointer"
+          >
+            <LogOut className="w-4 h-4 stroke-[2]" />
+            <span className="text-[9px] font-semibold leading-none tracking-tight truncate">
+              Sign Out
             </span>
           </button>
         </div>
@@ -1466,7 +1462,7 @@ export default function AffiliateDashboardPage() {
                   {submitting
                     ? "Processing..."
                     : `Withdraw ${currency}${Number(
-                        withdrawAmount
+                        withdrawAmount,
                       ).toLocaleString()}`}
                 </span>
               </button>
@@ -1495,50 +1491,151 @@ export default function AffiliateDashboardPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveBankDetails} className="space-y-3.5">
-              <select
-                required
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none"
+            {user.bankName && !isEditingBank ? (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-neutral-300/80 bg-white/80 p-4 space-y-2.5 text-left">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                      Bank Name
+                    </div>
+                    <div className="text-sm font-extrabold text-neutral-900 mt-0.5">
+                      {user.bankName}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                      Account Number
+                    </div>
+                    <div className="font-mono text-base font-black text-neutral-900 mt-0.5">
+                      {user.accountNumber}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                      Account Name
+                    </div>
+                    <div className="text-sm font-bold text-neutral-900 mt-0.5">
+                      {user.accountName}
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEditingBank(true)}
+                  className="btn-3d-obsidian w-full inline-flex items-center justify-center gap-2 rounded-full py-3 px-5 text-xs font-extrabold cursor-pointer"
+                >
+                  <Landmark className="w-4 h-4" />
+                  <span>Edit Bank Details</span>
+                </button>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  await handleSaveBankDetails(e);
+                  setIsEditingBank(false);
+                }}
+                className="space-y-3.5"
               >
-                <option value="" disabled>
-                  Select Your Bank *
-                </option>
-                {NIGERIAN_BANKS.map((bank) => (
-                  <option key={bank} value={bank}>
-                    {bank}
+                <select
+                  required
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                >
+                  <option value="" disabled>
+                    Select Your Bank *
                   </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                required
-                maxLength={10}
-                placeholder="10-Digit Account Number"
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value)}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-              />
-              <input
-                type="text"
-                required
-                placeholder="Account Name"
-                value={accountName}
-                onChange={(e) => setAccountName(e.target.value.toUpperCase())}
-                className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-              />
+                  {NIGERIAN_BANKS.map((bank) => (
+                    <option key={bank} value={bank}>
+                      {bank}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  maxLength={10}
+                  placeholder="10-Digit Account Number"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value)}
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Account Name"
+                  value={accountName}
+                  onChange={(e) => setAccountName(e.target.value.toUpperCase())}
+                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                />
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="btn-3d-obsidian w-full inline-flex items-center justify-center gap-2.5 rounded-full py-3 px-5 text-xs font-extrabold cursor-pointer"
+                  >
+                    <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
+                      <Save className="w-3.5 h-3.5" />
+                    </span>
+                    <span>Save Bank Account</span>
+                  </button>
+                  {user.bankName && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingBank(false)}
+                      className="btn-3d-pearl w-full rounded-full py-2.5 px-5 text-xs font-bold cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          ONE-TIME WELCOME MODAL: PROMPT NEW PARTNER TO ADD BANK DETAILS
+         ===================================================================== */}
+      {showWelcomeBankModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+          <div
+            style={lightCard3D}
+            className="w-full max-w-md rounded-[28px] p-6 sm:p-7 space-y-5 text-center"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B]/20 text-[#D97706]">
+              <Landmark className="w-7 h-7" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-lg sm:text-xl font-extrabold text-neutral-900">
+                Welcome to Your Partner Dashboard
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-600 leading-relaxed">
+                Please add your <strong>Bank Account details</strong> now so your
+                commercial rewards can be paid smoothly to your bank once earned.
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2.5 pt-1">
               <button
-                type="submit"
-                disabled={submitting}
-                className="btn-3d-obsidian w-full inline-flex items-center justify-center gap-2.5 rounded-full py-3 px-5 text-xs font-extrabold cursor-pointer"
+                type="button"
+                onClick={() => dismissWelcomeBankModal(true)}
+                className="btn-3d-obsidian w-full inline-flex items-center justify-center gap-2 rounded-full py-3 px-5 text-xs sm:text-sm font-extrabold cursor-pointer"
               >
-                <span className="icon-3d-orb-dark flex h-7 w-7 items-center justify-center rounded-full">
-                  <Save className="w-3.5 h-3.5" />
-                </span>
-                <span>Save Bank Account</span>
+                <Landmark className="w-4 h-4" />
+                <span>Add Bank Details Now</span>
               </button>
-            </form>
+              <button
+                type="button"
+                onClick={() => dismissWelcomeBankModal(false)}
+                className="btn-3d-pearl w-full rounded-full py-2.5 px-5 text-xs font-bold cursor-pointer"
+              >
+                I&apos;ll Do This Later
+              </button>
+            </div>
           </div>
         </div>
       )}

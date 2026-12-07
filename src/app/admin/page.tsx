@@ -29,7 +29,34 @@ import {
   LogOut,
   Plus,
   Trash2,
+  ChevronDown,
 } from "lucide-react";
+
+const INVOICE_PRODUCT_CATALOG: Array<{
+  name: string;
+  category: "STANDARD" | "PREMIUM";
+  rate: number;
+}> = [
+  { name: "Duplex Card Lite", category: "PREMIUM", rate: 7 },
+  { name: "Business Card with QR Code", category: "STANDARD", rate: 5 },
+  { name: "Smart Business Card (NFC + QR Code)", category: "PREMIUM", rate: 7 },
+  { name: "Duplex Card (NFC + QR Code)", category: "PREMIUM", rate: 7 },
+  { name: "De-Titan Card (NFC + QR Code)", category: "PREMIUM", rate: 7 },
+  { name: "Plastic ID Card", category: "STANDARD", rate: 5 },
+  { name: "Plastic Business Card", category: "PREMIUM", rate: 7 },
+  { name: "Card Holder / Lanyard", category: "STANDARD", rate: 5 },
+  {
+    name: "Generic / Swift Pack Metal ID Cards / Membership Cards",
+    category: "STANDARD",
+    rate: 5,
+  },
+  {
+    name: "Customized Metal ID Cards / Membership Cards",
+    category: "STANDARD",
+    rate: 5,
+  },
+  { name: "Brand Identity System", category: "PREMIUM", rate: 7 },
+];
 
 type AdminSection =
   | "OVERVIEW"
@@ -37,6 +64,7 @@ type AdminSection =
   | "REFERRALS"
   | "WITHDRAWALS"
   | "AFFILIATES"
+  | "APPLICATIONS"
   | "SETTINGS";
 
 const lightCard3D: React.CSSProperties = {
@@ -67,6 +95,7 @@ export default function AdminPortalPage() {
 
   // Invoice Generator Modal State (supports multiple materials with individual commission tiers)
   const [invoiceTarget, setInvoiceTarget] = useState<any>(null);
+  const [openProductMenuIdx, setOpenProductMenuIdx] = useState<number | null>(null);
   const [invoiceLineItems, setInvoiceLineItems] = useState<
     Array<{
       description: string;
@@ -100,6 +129,7 @@ export default function AdminPortalPage() {
   const [minThreshold, setMinThreshold] = useState<number>(25000);
   const [currencySymbol, setCurrencySymbol] = useState<string>("₦");
   const [companyWhatsapp, setCompanyWhatsapp] = useState<string>("");
+  const [requirePartnerApproval, setRequirePartnerApproval] = useState<boolean>(false);
 
   const loadAdminData = async () => {
     try {
@@ -111,6 +141,7 @@ export default function AdminPortalPage() {
         setMinThreshold(json.settings.minWithdrawalAmount);
         setCurrencySymbol(json.settings.currencySymbol);
         setCompanyWhatsapp(json.settings.companyWhatsapp);
+        setRequirePartnerApproval(Boolean(json.settings.requirePartnerApproval));
       }
     } catch (err) {
       console.error(err);
@@ -407,6 +438,70 @@ export default function AdminPortalPage() {
     }
   };
 
+  const handleAdminResetPassword = async (
+    userId: string,
+    partnerName: string,
+    partnerEmail: string
+  ) => {
+    const tempPassword = window.prompt(
+      `Enter a new temporary password for ${partnerName} (${partnerEmail}):`,
+      "identifine2026"
+    );
+    if (!tempPassword || tempPassword.trim().length < 4) {
+      if (tempPassword !== null) {
+        setBannerMsg("Password must be at least 4 characters.");
+        setTimeout(() => setBannerMsg(""), 3500);
+      }
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "ADMIN_RESET_PASSWORD",
+          userId,
+          newPassword: tempPassword.trim(),
+        }),
+      });
+      if (res.ok) {
+        setBannerMsg(
+          `Password reset for ${partnerName} (${partnerEmail}): ${tempPassword.trim()}`
+        );
+        setTimeout(() => setBannerMsg(""), 8000);
+        await loadAdminData();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeletePartner = async (userId: string, partnerName: string) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to permanently delete partner "${partnerName}"? Their referral code will immediately stop working.`
+    );
+    if (!confirmed) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "DELETE_PARTNER",
+          userId,
+        }),
+      });
+      if (res.ok) {
+        setBannerMsg(`Partner "${partnerName}" deleted.`);
+        setTimeout(() => setBannerMsg(""), 4000);
+        await loadAdminData();
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -420,6 +515,7 @@ export default function AdminPortalPage() {
           minWithdrawalAmount: minThreshold,
           currencySymbol,
           companyWhatsapp,
+          requirePartnerApproval,
         }),
       });
       if (res.ok) {
@@ -525,6 +621,13 @@ export default function AdminPortalPage() {
       badge: affiliatesWithSummary.length,
     },
     {
+      id: "APPLICATIONS",
+      label: "Partner Applications",
+      shortLabel: "Apps",
+      icon: Briefcase,
+      badge: affiliatesWithSummary.length,
+    },
+    {
       id: "SETTINGS",
       label: "Settings",
       shortLabel: "Settings",
@@ -543,6 +646,8 @@ export default function AdminPortalPage() {
       ? "Partner Payouts"
       : activeTab === "AFFILIATES"
       ? "Registered Partners"
+      : activeTab === "APPLICATIONS"
+      ? "Partner Applications"
       : "Platform Settings";
 
   return (
@@ -1410,6 +1515,10 @@ export default function AdminPortalPage() {
                               <div className="text-sm font-extrabold text-neutral-900 truncate">
                                 {aff.name}
                               </div>
+                              <div className="text-[11px] text-neutral-600 truncate">
+                                {aff.email}
+                                {aff.phone ? ` • ${aff.phone}` : ""}
+                              </div>
                               <div className="text-xs text-neutral-600 truncate">
                                 Code:{" "}
                                 <strong className="font-mono text-neutral-900">
@@ -1451,6 +1560,40 @@ export default function AdminPortalPage() {
                           />
                         </div>
 
+                        {/* Partner Application Profile (Businesses, Organisation, Network) */}
+                        {(aff.organization ||
+                          aff.profession ||
+                          aff.partnerType ||
+                          aff.location ||
+                          (aff.businessInterests && aff.businessInterests.length > 0) ||
+                          aff.networkDescription) && (
+                          <div className="rounded-xl bg-neutral-100/90 border border-neutral-200/80 px-3 py-2 text-[11px] text-neutral-700 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-neutral-800">
+                              {aff.partnerType && <span>{aff.partnerType}</span>}
+                              {aff.organization && <span>• {aff.organization}</span>}
+                              {aff.profession && <span>• {aff.profession}</span>}
+                              {aff.location && <span>• {aff.location}</span>}
+                            </div>
+                            {aff.businessInterests && aff.businessInterests.length > 0 && (
+                              <div className="flex flex-wrap gap-1 pt-0.5">
+                                {aff.businessInterests.map((biz: string) => (
+                                  <span
+                                    key={biz}
+                                    className="rounded-full bg-black text-white px-2 py-0.5 text-[10px] font-bold"
+                                  >
+                                    {biz}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                            {aff.networkDescription && (
+                              <p className="text-neutral-600 leading-relaxed">
+                                {aff.networkDescription}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {/* Partner Tier & Approval Controls */}
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -1485,31 +1628,233 @@ export default function AdminPortalPage() {
                             })}
                           </div>
 
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() =>
+                                handleAdminResetPassword(aff.id, aff.name, aff.email)
+                              }
+                              className="rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer btn-3d-pearl"
+                            >
+                              Reset Password
+                            </button>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() =>
+                                handleUpdatePartner(aff.id, {
+                                  approvalStatus:
+                                    aff.approvalStatus === "APPROVED"
+                                      ? "SUSPENDED"
+                                      : "APPROVED",
+                                })
+                              }
+                              className={`rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer ${
+                                aff.approvalStatus === "PENDING" ||
+                                aff.approvalStatus === "SUSPENDED"
+                                  ? "btn-3d-emerald"
+                                  : "btn-3d-pearl"
+                              }`}
+                            >
+                              {aff.approvalStatus === "PENDING"
+                                ? "Approve Partner"
+                                : aff.approvalStatus === "SUSPENDED"
+                                ? "Reactivate Referring"
+                                : "Stop Referring"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => handleDeletePartner(aff.id, aff.name)}
+                              className="rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer bg-red-600 hover:bg-red-700 text-white transition"
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
+
+            {/* ===============================================================
+                VIEW 4B: PARTNER APPLICATIONS (FULL SUBMITTED FORM DETAILS)
+               =============================================================== */}
+            {activeTab === "APPLICATIONS" && (
+              <div className="space-y-4">
+                {filteredAffiliates.length === 0 ? (
+                  <div
+                    style={lightCard3D}
+                    className="rounded-[24px] p-10 text-center text-xs font-semibold text-neutral-500"
+                  >
+                    No partner applications found yet.
+                  </div>
+                ) : (
+                  filteredAffiliates.map((aff: any) => (
+                    <div
+                      key={`app-${aff.id}`}
+                      style={lightCard3D}
+                      className="rounded-[24px] p-4 sm:p-6 space-y-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-base font-extrabold text-neutral-900">
+                              {aff.name}
+                            </h3>
+                            <span className="font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-neutral-200 text-neutral-900">
+                              {aff.referralCode}
+                            </span>
+                            <span
+                              className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
+                                aff.approvalStatus === "PENDING"
+                                  ? "bg-[#F59E0B] text-black"
+                                  : aff.approvalStatus === "SUSPENDED"
+                                  ? "bg-red-600 text-white"
+                                  : "bg-emerald-600 text-white"
+                              }`}
+                            >
+                              {aff.approvalStatus || "APPROVED"}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-neutral-500 mt-1">
+                            Applied:{" "}
+                            {aff.createdAt
+                              ? new Date(aff.createdAt).toLocaleString()
+                              : "N/A"}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {aff.phone && (
+                            <a
+                              href={`https://wa.me/${aff.phone.replace(/\D/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="rounded-full px-3 py-1.5 text-[10px] font-extrabold btn-3d-pearl"
+                            >
+                              WhatsApp Partner
+                            </a>
+                          )}
                           <button
                             type="button"
                             disabled={submitting}
                             onClick={() =>
                               handleUpdatePartner(aff.id, {
                                 approvalStatus:
-                                  aff.approvalStatus === "SUSPENDED"
-                                    ? "APPROVED"
-                                    : "SUSPENDED",
+                                  aff.approvalStatus === "APPROVED"
+                                    ? "SUSPENDED"
+                                    : "APPROVED",
                               })
                             }
-                            className={`rounded-full px-3 py-1 text-[10px] font-extrabold cursor-pointer ${
+                            className={`rounded-full px-3 py-1.5 text-[10px] font-extrabold cursor-pointer ${
+                              aff.approvalStatus === "PENDING" ||
                               aff.approvalStatus === "SUSPENDED"
                                 ? "btn-3d-emerald"
                                 : "btn-3d-pearl"
                             }`}
                           >
-                            {aff.approvalStatus === "SUSPENDED"
+                            {aff.approvalStatus === "PENDING"
                               ? "Approve Partner"
-                              : "Verified ✓"}
+                              : aff.approvalStatus === "SUSPENDED"
+                              ? "Reactivate"
+                              : "Stop Referring"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submitting}
+                            onClick={() => handleDeletePartner(aff.id, aff.name)}
+                            className="rounded-full px-3 py-1.5 text-[10px] font-extrabold cursor-pointer bg-red-600 hover:bg-red-700 text-white"
+                          >
+                            Delete
                           </button>
                         </div>
                       </div>
-                    );
-                  })
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Email
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5 break-all">
+                            {aff.email || "Not provided"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Phone / WhatsApp
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5">
+                            {aff.phone || "Not provided"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Location
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5">
+                            {aff.location || "Not provided"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Profile Type
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5">
+                            {aff.partnerType || "Not provided"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Business / Organisation
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5">
+                            {aff.organization || "Not provided"}
+                          </div>
+                        </div>
+                        <div className="rounded-xl bg-white/80 border border-neutral-200 p-3">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                            Professional Role / Title
+                          </div>
+                          <div className="font-semibold text-neutral-900 mt-0.5">
+                            {aff.profession || "Not provided"}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-white/80 border border-neutral-200 p-3 space-y-1.5">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          Interested Businesses
+                        </div>
+                        {aff.businessInterests && aff.businessInterests.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {aff.businessInterests.map((biz: string) => (
+                              <span
+                                key={biz}
+                                className="rounded-full bg-black text-white px-3 py-1 text-[11px] font-bold"
+                              >
+                                {biz}
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-xs text-neutral-500">Not selected</div>
+                        )}
+                      </div>
+
+                      <div className="rounded-xl bg-white/80 border border-neutral-200 p-3 space-y-1">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">
+                          Business / Client Network Summary
+                        </div>
+                        <p className="text-xs text-neutral-800 leading-relaxed">
+                          {aff.networkDescription || "No description provided."}
+                        </p>
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             )}
@@ -1596,6 +1941,31 @@ export default function AdminPortalPage() {
                     />
                   </div>
 
+                  {/* Partner Approval Mode Toggle */}
+                  <div className="rounded-2xl border border-neutral-300 bg-white/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-extrabold text-neutral-900">
+                        Require Admin Approval for New Partners
+                      </div>
+                      <p className="text-[11px] text-neutral-600 leading-relaxed">
+                        {requirePartnerApproval
+                          ? "ON: New applicants wait on a Pending Review screen until you click Approve Partner in the Partners tab."
+                          : "OFF: New applicants get instant dashboard access right after submitting their application."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setRequirePartnerApproval((prev) => !prev)}
+                      className={`shrink-0 rounded-full px-4 py-2 text-xs font-extrabold cursor-pointer transition ${
+                        requirePartnerApproval
+                          ? "btn-3d-emerald"
+                          : "btn-3d-pearl"
+                      }`}
+                    >
+                      {requirePartnerApproval ? "ON: Approval Required" : "OFF: Instant Access"}
+                    </button>
+                  </div>
+
                   <button
                     type="submit"
                     disabled={submitting}
@@ -1622,7 +1992,7 @@ export default function AdminPortalPage() {
         aria-label="Admin mobile navigation"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 border-t border-white/15 bg-[#141720]/95 backdrop-blur-xl px-2 pt-2 pb-[max(0.55rem,env(safe-area-inset-bottom))] shadow-[0_-12px_32px_rgba(0,0,0,0.45)]"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-6 gap-1">
+        <div className="mx-auto grid max-w-lg grid-cols-7 gap-1">
           {sidebarNav.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -1711,22 +2081,87 @@ export default function AdminPortalPage() {
                         )}
                       </div>
 
-                      <div>
+                      <div className="relative">
                         <label className="block text-[11px] font-bold text-neutral-600 mb-1">
                           What is the client buying? *
                         </label>
-                        <input
-                          type="text"
-                          required
-                          placeholder="e.g. 24K Gold Metal Card or PVC Staff IDs"
-                          value={item.description}
-                          onChange={(e) =>
-                            updateInvoiceItem(idx, {
-                              description: e.target.value,
-                            })
-                          }
-                          className="w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                        />
+                        <div className="relative flex items-center">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Select a product or type custom item..."
+                            value={item.description}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              const match = INVOICE_PRODUCT_CATALOG.find(
+                                (p) => p.name.toLowerCase() === val.trim().toLowerCase()
+                              );
+                              updateInvoiceItem(idx, {
+                                description: val,
+                                ...(match
+                                  ? {
+                                      productCategory: match.category,
+                                      commissionRate: match.rate,
+                                    }
+                                  : {}),
+                              });
+                            }}
+                            className="w-full rounded-xl border border-neutral-300 bg-white pl-3.5 pr-10 py-2.5 text-sm font-medium text-neutral-900 focus:border-neutral-900 focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenProductMenuIdx((prev) =>
+                                prev === idx ? null : idx
+                              )
+                            }
+                            aria-label="Choose from product catalog"
+                            title="Choose from product catalog"
+                            className="absolute right-1.5 flex h-8 w-8 items-center justify-center rounded-lg text-neutral-600 hover:bg-neutral-200/70 transition cursor-pointer"
+                          >
+                            <ChevronDown
+                              className={`w-4 h-4 transition-transform ${
+                                openProductMenuIdx === idx ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        {openProductMenuIdx === idx && (
+                          <div className="absolute left-0 right-0 z-30 mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-neutral-300 bg-white shadow-2xl divide-y divide-neutral-200">
+                            {INVOICE_PRODUCT_CATALOG.map((prod) => (
+                              <button
+                                key={prod.name}
+                                type="button"
+                                onClick={() => {
+                                  updateInvoiceItem(idx, {
+                                    description: prod.name,
+                                    productCategory: prod.category,
+                                    commissionRate: prod.rate,
+                                  });
+                                  setOpenProductMenuIdx(null);
+                                }}
+                                className="w-full px-3.5 py-2.5 text-left hover:bg-amber-500/15 flex items-center justify-between gap-2 transition cursor-pointer"
+                              >
+                                <span className="text-xs font-semibold text-neutral-900">
+                                  {prod.name}
+                                </span>
+                                <span
+                                  style={
+                                    prod.category === "PREMIUM"
+                                      ? { backgroundColor: "#F59E0B", color: "#000000" }
+                                      : { backgroundColor: "#1F2937", color: "#FFFFFF" }
+                                  }
+                                  className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
+                                >
+                                  {prod.category === "PREMIUM"
+                                    ? "Premium • 7%"
+                                    : "Standard • 5%"}
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <div className="grid grid-cols-2 gap-2.5">

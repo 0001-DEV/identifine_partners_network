@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 
-const WORDS = ["YOUR NETWORK.", "YOUR INFLUENCE.", "NEW OPPORTUNITIES"];
+const WORDS = ["Your network", "Your influence", "New opportunities"];
 
 // 48 Dynamic Golden Ember Particles with precise card assembly coordinates
 const PARTICLES = Array.from({ length: 48 }).map((_, i) => {
@@ -246,25 +246,28 @@ export function SitePreloader({ onGlideStart, onComplete }: SitePreloaderProps) 
 
   return (
     <div
+      data-dark="true"
       onClick={handleSkip}
       className="fixed inset-0 z-[9999] cursor-pointer select-none overflow-hidden [perspective:1400px]"
     >
-      {/* 1. LEFT BLACK SHUTTER: Solid deep black, no line in the middle */}
+      {/* 1. LEFT BLACK SHUTTER: Solid pure black (#000000) */}
       <div
-        className={`absolute inset-y-0 left-0 w-[50.5%] z-10 bg-black transition-transform duration-[1200ms] ${
+        className={`absolute inset-y-0 left-0 w-[51%] z-10 bg-black transition-transform duration-[1200ms] ${
           isShuttersOpen ? "-translate-x-full" : "translate-x-0"
         }`}
         style={{
+          backgroundColor: "#000000",
           transitionTimingFunction: "cubic-bezier(0.85, 0, 0.15, 1)",
         }}
       />
 
-      {/* 2. RIGHT BLACK SHUTTER: Solid deep black, no line in the middle */}
+      {/* 2. RIGHT BLACK SHUTTER: Solid pure black (#000000) */}
       <div
-        className={`absolute inset-y-0 right-0 w-[50.5%] z-10 bg-black transition-transform duration-[1200ms] ${
+        className={`absolute inset-y-0 right-0 w-[51%] z-10 bg-black transition-transform duration-[1200ms] ${
           isShuttersOpen ? "translate-x-full" : "translate-x-0"
         }`}
         style={{
+          backgroundColor: "#000000",
           transitionTimingFunction: "cubic-bezier(0.85, 0, 0.15, 1)",
         }}
       />
@@ -393,7 +396,7 @@ export function SitePreloader({ onGlideStart, onComplete }: SitePreloaderProps) 
                 : undefined,
             ...cardTransform,
           }}
-          className={`relative w-[90vw] max-w-[390px] sm:max-w-[450px] md:max-w-[500px] aspect-[1165/690] will-change-transform transition-all ${
+          className={`relative w-[72vw] max-w-[270px] sm:w-[82vw] sm:max-w-[400px] md:max-w-[460px] aspect-[1165/690] will-change-transform transition-all ${
             phase === "intro_open" || phase === "hero_dissolve"
               ? "" // Controlled by cardTransform (burst & dissolve)
               : phase === "card_ready"

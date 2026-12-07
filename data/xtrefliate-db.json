@@ -1,291 +1,213 @@
-{
-  "settings": {
-    "companyName": "IDENTIFINE",
-    "companyTagline": "Smart NFC Business Cards & Corporate Identity Solutions",
-    "companyWhatsapp": "2349030001851",
-    "companyEmail": "billing@identifine.com",
-    "companyBankName": "Providus Bank / Moniepoint MFB",
-    "companyAccountNumber": "8012345678",
-    "companyAccountName": "IDENTIFINE TECHNOLOGIES LTD",
-    "defaultCommissionRate": 7,
-    "minWithdrawalAmount": 20000,
-    "currencySymbol": "₦",
-    "currencyCode": "NGN",
-    "servicePackages": [
-      {
-        "name": "Executive Team Smart NFC Cards (25 Units)",
-        "defaultPrice": 250000,
-        "description": "Custom laser-engraved matte black PVC & Metal NFC cards with team profile dashboard."
-      },
-      {
-        "name": "Corporate Enterprise Identity Pack (100 Units)",
-        "defaultPrice": 650000,
-        "description": "Full organization NFC card rollout, CRM lead capture integration & custom branding."
-      },
-      {
-        "name": "VIP Custom Metal Card Suite (10 Units)",
-        "defaultPrice": 180000,
-        "description": "24K Brushed Black Steel NFC smart cards for C-Suite executives."
-      },
-      {
-        "name": "Custom B2B Order / Bespoke Solution",
-        "defaultPrice": 350000,
-        "description": "Tailored corporate package quoted after WhatsApp or Email consultation."
-      }
-    ]
-  },
-  "users": [
-    {
-      "id": "usr_admin",
-      "name": "Identifine Admin",
-      "email": "admin@identifine.com",
-      "phone": "+234 800 000 0000",
-      "password": "password123",
-      "role": "ADMIN",
-      "referralCode": "identifine-hq",
-      "commissionRate": 10,
-      "bankName": "Access Bank",
-      "accountNumber": "0011223344",
-      "accountName": "IDENTIFINE HQ",
-      "createdAt": "2026-10-01T09:00:00.000Z"
-    },
-    {
-      "id": "usr_aff_1",
-      "name": "Joshua Olusola",
-      "email": "joshua@example.com",
-      "phone": "+234 812 345 6789",
-      "password": "password123",
-      "role": "AFFILIATE",
-      "referralCode": "joshua-842",
-      "commissionRate": 7,
-      "bankName": "GTBank (Guaranty Trust Bank)",
-      "accountNumber": "0158492011",
-      "accountName": "JOSHUA OLUSOLA",
-      "createdAt": "2026-11-01T10:15:00.000Z",
-      "partnerTier": "REFERRAL",
-      "approvalStatus": "SUSPENDED"
-    },
-    {
-      "id": "usr_aff_2",
-      "name": "Tunde Bakare",
-      "email": "tunde@example.com",
-      "phone": "+234 809 876 5432",
-      "password": "password123",
-      "role": "AFFILIATE",
-      "referralCode": "tunde-510",
-      "commissionRate": 7,
-      "bankName": "Zenith Bank",
-      "accountNumber": "2089341209",
-      "accountName": "TUNDE BAKARE",
-      "createdAt": "2026-11-05T14:20:00.000Z"
-    },
-    {
-      "id": "usr_1795078908184",
-      "name": "Love Olaoye",
-      "email": "loveolaoye2@gmail.com",
-      "phone": "09044444444",
-      "password": "weblove16",
-      "role": "AFFILIATE",
-      "referralCode": "loveolao-268",
-      "commissionRate": 7,
-      "bankName": "opay",
-      "accountNumber": "111111111",
-      "accountName": "L",
-      "createdAt": "2026-11-19T09:01:48.184Z"
-    },
-    {
-      "id": "usr_1795091827830",
-      "name": "n",
-      "email": "081497067@39",
-      "phone": "h",
-      "password": "weblove16",
-      "role": "AFFILIATE",
-      "referralCode": "n-950",
-      "commissionRate": 7,
-      "bankName": "",
-      "accountNumber": "",
-      "accountName": "N",
-      "createdAt": "2026-11-19T12:37:07.830Z"
-    },
-    {
-      "id": "usr_1795094860887",
-      "name": "Love Olaoye",
-      "email": "loveolaoye@gmail.com",
-      "phone": "08149706739",
-      "password": "1234",
-      "role": "AFFILIATE",
-      "referralCode": "loveolao-114",
-      "commissionRate": 7,
-      "bankName": "GTBank (Guaranty Trust Bank)",
-      "accountNumber": "2222222222",
-      "accountName": "LOVE OLAOYE",
-      "createdAt": "2026-11-19T13:27:40.887Z"
-    },
-    {
-      "id": "usr_1795794022185",
-      "name": "d",
-      "email": "loveolaoye8@gmail.com",
-      "phone": "09122222222",
-      "password": "1234",
-      "role": "AFFILIATE",
-      "referralCode": "d-547",
-      "commissionRate": 7,
-      "bankName": "GTBank (Guaranty Trust Bank)",
-      "accountNumber": "8149706739",
-      "accountName": "OLOYE LOVE",
-      "createdAt": "2026-11-27T15:40:22.185Z"
-    },
-    {
-      "id": "usr_1796373938982",
-      "name": "l",
-      "email": "loveolaoye5@gmail.com",
-      "phone": "",
-      "password": "1234",
-      "role": "AFFILIATE",
-      "referralCode": "l-123",
-      "commissionRate": 7,
-      "partnerTier": "REFERRAL",
-      "approvalStatus": "APPROVED",
-      "profession": "",
-      "bankName": "",
-      "accountNumber": "",
-      "accountName": "L",
-      "createdAt": "2026-12-04T08:45:38.983Z"
-    }
-  ],
-  "referrals": [
-    {
-      "id": "ref_1796374037004",
-      "affiliateId": "usr_1796373938982",
-      "affiliateName": "l",
-      "affiliateCode": "L-123",
-      "businessName": "home",
-      "contactName": "home",
-      "contactEmail": "",
-      "contactPhone": "Via WhatsApp Chat",
-      "serviceInterested": "Custom B2B Order / Bespoke Solution",
-      "notes": "Client entered referral code on portal and clicked WhatsApp chat.",
-      "source": "REFERRAL_LINK",
-      "status": "WHATSAPP_INQUIRY",
-      "invoiceItems": [],
-      "invoiceTotal": 0,
-      "amountPaid": 0,
-      "expectedCommission": 0,
-      "earnedCommission": 0,
-      "payments": [],
-      "createdAt": "2026-12-04T08:47:17.004Z",
-      "updatedAt": "2026-12-04T08:47:17.004Z"
-    },
-    {
-      "id": "ref_1796199954797",
-      "affiliateId": "usr_1795094860887",
-      "affiliateName": "Love Olaoye",
-      "affiliateCode": "LOVEOLAO-114",
-      "businessName": "xdcvvvv",
-      "contactName": "xdcvvvv",
-      "contactEmail": "",
-      "contactPhone": "Via WhatsApp Chat",
-      "serviceInterested": "Custom B2B Order / Bespoke Solution",
-      "notes": "Client entered referral code on web portal and clicked WhatsApp chat.",
-      "source": "REFERRAL_LINK",
-      "status": "INVOICE_ISSUED",
-      "invoiceItems": [
-        {
-          "description": "Custom B2B Order / Bespoke Solution",
-          "quantity": 1,
-          "unitPrice": 349997
-        }
-      ],
-      "invoiceTotal": 349997,
-      "amountPaid": 0,
-      "expectedCommission": 35000,
-      "earnedCommission": 0,
-      "payments": [],
-      "createdAt": "2026-12-02T08:25:54.797Z",
-      "updatedAt": "2026-12-02T09:08:07.712Z",
-      "invoiceNumber": "INV-2026-0102",
-      "invoiceDate": "2026-12-02",
-      "invoiceDueDate": "2026-12-09"
-    },
-    {
-      "id": "ref_1795095562247",
-      "affiliateId": "usr_1795094860887",
-      "affiliateName": "Love Olaoye",
-      "affiliateCode": "loveolao-114",
-      "businessName": "nh",
-      "contactName": "bg",
-      "contactEmail": "",
-      "contactPhone": "09044444444",
-      "serviceInterested": "Custom B2B Order / Bespoke Solution",
-      "notes": "",
-      "source": "REFERRAL_LINK",
-      "status": "PAID_CUSTOMER",
-      "invoiceItems": [
-        {
-          "description": "Custom B2B Order / Bespoke Solution",
-          "quantity": 5,
-          "unitPrice": 350000
-        }
-      ],
-      "invoiceTotal": 1750000,
-      "amountPaid": 1750000,
-      "expectedCommission": 175000,
-      "earnedCommission": 175000,
-      "payments": [
-        {
-          "id": "pay_1795096840377",
-          "amount": 1750000,
-          "commissionCredited": 175000,
-          "date": "2026-11-19T14:00:40.377Z",
-          "method": "Bank Transfer (Confirmed via WhatsApp Receipt)",
-          "reference": "TRX-569339",
-          "note": "Verified client invoice payment."
-        }
-      ],
-      "createdAt": "2026-11-19T13:39:22.247Z",
-      "updatedAt": "2026-11-19T14:00:40.377Z",
-      "invoiceNumber": "INV-2026-0104",
-      "invoiceDate": "2026-11-19",
-      "invoiceDueDate": "2026-11-26"
-    },
-    {
-      "id": "ref_1795095306744",
-      "affiliateId": "usr_1795094860887",
-      "affiliateName": "Love Olaoye",
-      "affiliateCode": "loveolao-114",
-      "businessName": "b",
-      "contactName": "bb",
-      "contactEmail": "",
-      "contactPhone": "08149706739",
-      "serviceInterested": "Custom B2B Order / Bespoke Solution",
-      "notes": "",
-      "source": "REFERRAL_LINK",
-      "status": "WHATSAPP_INQUIRY",
-      "invoiceItems": [],
-      "invoiceTotal": 0,
-      "amountPaid": 0,
-      "expectedCommission": 0,
-      "earnedCommission": 0,
-      "payments": [],
-      "createdAt": "2026-11-19T13:35:06.744Z",
-      "updatedAt": "2026-11-19T13:35:06.744Z"
-    }
-  ],
-  "withdrawals": [
-    {
-      "id": "wd_1795098502315",
-      "affiliateId": "usr_1795094860887",
-      "affiliateName": "Love Olaoye",
-      "affiliateEmail": "loveolaoye@gmail.com",
-      "amount": 175000,
-      "bankName": "GTBank (Guaranty Trust Bank)",
-      "accountNumber": "2222222222",
-      "accountName": "LOVE OLAOYE",
-      "status": "APPROVED_PAID",
-      "reference": "WD-XTR-426709",
-      "createdAt": "2026-11-19T14:28:22.315Z",
-      "adminNote": "Transferred to Affiliate Bank Account",
-      "processedAt": "2026-11-19T14:29:25.126Z"
-    }
-  ]
+﻿{
+    "settings":  {
+                     "companyName":  "IDENTIFINE",
+                     "companyTagline":  "Smart NFC Business Cards \u0026 Corporate Identity Solutions",
+                     "companyWhatsapp":  "2349030001851",
+                     "companyEmail":  "billing@identifine.com",
+                     "companyBankName":  "Providus Bank / Moniepoint MFB",
+                     "companyAccountNumber":  "8012345678",
+                     "companyAccountName":  "IDENTIFINE TECHNOLOGIES LTD",
+                     "defaultCommissionRate":  7,
+                     "minWithdrawalAmount":  20000,
+                     "currencySymbol":  "â‚¦",
+                     "currencyCode":  "NGN",
+                     "servicePackages":  [
+                                             {
+                                                 "name":  "Executive Team Smart NFC Cards (25 Units)",
+                                                 "defaultPrice":  250000,
+                                                 "description":  "Custom laser-engraved matte black PVC \u0026 Metal NFC cards with team profile dashboard."
+                                             },
+                                             {
+                                                 "name":  "Corporate Enterprise Identity Pack (100 Units)",
+                                                 "defaultPrice":  650000,
+                                                 "description":  "Full organization NFC card rollout, CRM lead capture integration \u0026 custom branding."
+                                             },
+                                             {
+                                                 "name":  "VIP Custom Metal Card Suite (10 Units)",
+                                                 "defaultPrice":  180000,
+                                                 "description":  "24K Brushed Black Steel NFC smart cards for C-Suite executives."
+                                             },
+                                             {
+                                                 "name":  "Custom B2B Order / Bespoke Solution",
+                                                 "defaultPrice":  350000,
+                                                 "description":  "Tailored corporate package quoted after WhatsApp or Email consultation."
+                                             }
+                                         ],
+                     "requirePartnerApproval":  true
+                 },
+    "users":  [
+                  {
+                      "id":  "usr_admin",
+                      "name":  "Identifine Admin",
+                      "email":  "admin@identifine.com",
+                      "phone":  "+234 800 000 0000",
+                      "password":  "password123",
+                      "role":  "ADMIN",
+                      "referralCode":  "identifine-hq",
+                      "commissionRate":  10,
+                      "bankName":  "Access Bank",
+                      "accountNumber":  "0011223344",
+                      "accountName":  "IDENTIFINE HQ",
+                      "createdAt":  "2026-10-01T09:00:00.000Z"
+                  },
+                  {
+                      "id":  "usr_aff_1",
+                      "name":  "Joshua Olusola",
+                      "email":  "joshua@example.com",
+                      "phone":  "+234 812 345 6789",
+                      "password":  "password123",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "joshua-842",
+                      "commissionRate":  7,
+                      "bankName":  "GTBank (Guaranty Trust Bank)",
+                      "accountNumber":  "0158492011",
+                      "accountName":  "JOSHUA OLUSOLA",
+                      "createdAt":  "2026-11-01T10:15:00.000Z",
+                      "partnerTier":  "REFERRAL",
+                      "approvalStatus":  "SUSPENDED"
+                  },
+                  {
+                      "id":  "usr_aff_2",
+                      "name":  "Tunde Bakare",
+                      "email":  "tunde@example.com",
+                      "phone":  "+234 809 876 5432",
+                      "password":  "password123",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "tunde-510",
+                      "commissionRate":  7,
+                      "bankName":  "Zenith Bank",
+                      "accountNumber":  "2089341209",
+                      "accountName":  "TUNDE BAKARE",
+                      "createdAt":  "2026-11-05T14:20:00.000Z"
+                  },
+                  {
+                      "id":  "usr_1795078908184",
+                      "name":  "Love Olaoye",
+                      "email":  "loveolaoye2@gmail.com",
+                      "phone":  "09044444444",
+                      "password":  "weblove16",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "loveolao-268",
+                      "commissionRate":  7,
+                      "bankName":  "opay",
+                      "accountNumber":  "111111111",
+                      "accountName":  "L",
+                      "createdAt":  "2026-11-19T09:01:48.184Z",
+                      "partnerTier":  "PROFESSIONAL"
+                  },
+                  {
+                      "id":  "usr_1795091827830",
+                      "name":  "n",
+                      "email":  "081497067@39",
+                      "phone":  "h",
+                      "password":  "weblove16",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "n-950",
+                      "commissionRate":  7,
+                      "bankName":  "",
+                      "accountNumber":  "",
+                      "accountName":  "N",
+                      "createdAt":  "2026-11-19T12:37:07.830Z"
+                  },
+                  {
+                      "id":  "usr_1795094860887",
+                      "name":  "Love Olaoye",
+                      "email":  "loveolaoye@gmail.com",
+                      "phone":  "08149706739",
+                      "password":  "1234",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "loveolao-114",
+                      "commissionRate":  7,
+                      "bankName":  "GTBank (Guaranty Trust Bank)",
+                      "accountNumber":  "2222222222",
+                      "accountName":  "LOVE OLAOYE",
+                      "createdAt":  "2026-11-19T13:27:40.887Z"
+                  },
+                  {
+                      "id":  "usr_1795794022185",
+                      "name":  "d",
+                      "email":  "loveolaoye8@gmail.com",
+                      "phone":  "09122222222",
+                      "password":  "1234",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "d-547",
+                      "commissionRate":  7,
+                      "bankName":  "GTBank (Guaranty Trust Bank)",
+                      "accountNumber":  "8149706739",
+                      "accountName":  "OLOYE LOVE",
+                      "createdAt":  "2026-11-27T15:40:22.185Z"
+                  },
+                  {
+                      "id":  "usr_1796373938982",
+                      "name":  "l",
+                      "email":  "loveolaoye5@gmail.com",
+                      "phone":  "",
+                      "password":  "1234",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "l-123",
+                      "commissionRate":  7,
+                      "partnerTier":  "REFERRAL",
+                      "approvalStatus":  "SUSPENDED",
+                      "profession":  "",
+                      "bankName":  "",
+                      "accountNumber":  "",
+                      "accountName":  "L",
+                      "createdAt":  "2026-12-04T08:45:38.983Z"
+                  },
+                  {
+                      "id":  "usr_1796632659101",
+                      "name":  "love",
+                      "email":  "loveolaoye4@gmail.com",
+                      "phone":  "08149706739",
+                      "password":  "love",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "love-503",
+                      "commissionRate":  7,
+                      "partnerTier":  "REFERRAL",
+                      "approvalStatus":  "APPROVED",
+                      "profession":  "md",
+                      "organization":  "gg",
+                      "location":  "lagos",
+                      "partnerType":  "Business owner",
+                      "businessInterests":  [
+                                                "Identifine"
+                                            ],
+                      "networkDescription":  "gg",
+                      "bankName":  "",
+                      "accountNumber":  "",
+                      "accountName":  "LOVE",
+                      "createdAt":  "2026-12-07T08:37:39.101Z"
+                  },
+                  {
+                      "id":  "usr_1796643122083",
+                      "name":  "joy",
+                      "email":  "loveolaoye9@gmail.com",
+                      "phone":  "09098989898",
+                      "password":  "joyy",
+                      "role":  "AFFILIATE",
+                      "referralCode":  "joy-488",
+                      "commissionRate":  7,
+                      "partnerTier":  "REFERRAL",
+                      "approvalStatus":  "APPROVED",
+                      "profession":  "joy",
+                      "organization":  "joy",
+                      "location":  "lagos",
+                      "partnerType":  "Other",
+                      "businessInterests":  [
+                                                "Identifine",
+                                                "Xtreme Cr8tivity (CR8)"
+                                            ],
+                      "networkDescription":  "hhn",
+                      "bankName":  "",
+                      "accountNumber":  "",
+                      "accountName":  "JOY",
+                      "createdAt":  "2026-12-07T11:32:02.084Z"
+                  }
+              ],
+    "referrals":  [
+
+                  ],
+    "withdrawals":  [
+
+                    ]
 }

@@ -57,6 +57,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const isPublicRoute =
     pathname === "/" ||
+    pathname === "/how-it-works" ||
     pathname === "/pricing" ||
     pathname === "/faq" ||
     pathname === "/portal" ||
@@ -95,6 +96,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (
     !currentUserId ||
     pathname === "/" ||
+    pathname === "/how-it-works" ||
     pathname === "/pricing" ||
     pathname === "/faq" ||
     pathname === "/portal" ||
@@ -107,6 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   ) {
     const hasOwnNav =
       pathname === "/" ||
+      pathname === "/how-it-works" ||
       pathname === "/pricing" ||
       pathname === "/faq" ||
       pathname === "/login" ||
@@ -144,13 +147,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }`}
       >
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 sm:px-6 py-2.5 sm:py-3.5">
-          <Link href={userRole === "ADMIN" ? "/admin" : "/dashboard"} className="shrink-0">
+          <Link href={userRole === "ADMIN" ? "/admin" : "/dashboard"} className="shrink-0 max-w-[130px] sm:max-w-none">
             <XtremLogo variant={isDark ? "light" : "dark"} size="sm" showSubtitle={false} />
           </Link>
 
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <span
-              className={`hidden sm:inline max-w-[160px] truncate text-xs font-bold ${
+              className={`hidden md:inline max-w-[160px] truncate text-xs font-bold ${
                 isDark ? "text-neutral-200" : "text-neutral-700"
               }`}
             >
@@ -161,26 +164,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={toggleDashboardTheme}
               aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
               title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-              className="btn-3d-obsidian shrink-0 inline-flex items-center gap-2 rounded-full pl-1.5 pr-2.5 sm:pr-3.5 py-1.5 text-xs font-extrabold cursor-pointer"
+              className="btn-3d-obsidian shrink-0 inline-flex items-center gap-1.5 sm:gap-2 rounded-full pl-1.5 pr-3 sm:pr-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
             >
-              <span className="icon-3d-orb-dark flex h-6 w-6 items-center justify-center rounded-full">
+              <span className="icon-3d-orb-dark flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
                 {isDark ? (
                   <Sun className="w-3.5 h-3.5 text-amber-400" />
                 ) : (
                   <Moon className="w-3.5 h-3.5 text-neutral-200" />
                 )}
               </span>
-              <span className="hidden sm:inline">{isDark ? "Light Mode" : "Dark Mode"}</span>
+              <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
             </button>
-            <button
-              onClick={handleLogout}
-              className="lg:hidden btn-3d-obsidian shrink-0 inline-flex items-center gap-2 rounded-full pl-1.5 pr-3.5 py-1.5 text-xs font-extrabold cursor-pointer"
-            >
-              <span className="icon-3d-orb-dark flex h-6 w-6 items-center justify-center rounded-full">
-                <LogOut className="w-3.5 h-3.5" />
-              </span>
-              <span>Sign Out</span>
-            </button>
+            {pathname?.startsWith("/admin") && (
+              <button
+                onClick={handleLogout}
+                className="lg:hidden btn-3d-obsidian shrink-0 inline-flex items-center gap-1.5 sm:gap-2 rounded-full pl-1.5 pr-2.5 sm:pr-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+              >
+                <span className="icon-3d-orb-dark flex h-6 w-6 shrink-0 items-center justify-center rounded-full">
+                  <LogOut className="w-3.5 h-3.5" />
+                </span>
+                <span>Sign Out</span>
+              </button>
+            )}
           </div>
         </div>
       </header>

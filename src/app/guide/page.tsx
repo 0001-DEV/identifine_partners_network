@@ -55,7 +55,7 @@ export default function SystemGuidePage() {
                 className="h-14 w-auto object-contain"
               />
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-black pt-2">
-                Affiliate Partner Platform — How It Works
+                Affiliate Partner Platform: How It Works
               </h1>
               <p className="text-sm sm:text-base font-semibold text-neutral-600">
                 Official Step-by-Step Guide for Affiliates, Clients & Administrators

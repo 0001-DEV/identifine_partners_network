@@ -26,36 +26,36 @@ export default function FAQPage() {
 
   const faqItems = [
     {
-      q: "What is the Identifine and Xtreme Cardz Affiliate Programme?",
-      a: "It is an exclusive partner network that allows professionals, executives, agencies, and consultants to earn a flat 7.5% cash commission by introducing businesses, executives, and organizations to Identifine and Xtreme Cardz luxury smart NFC business cards, corporate identity suites, and RFID badge systems.",
+      q: "What is the Identifine, Xtreme Cardz, and Xtreme Cr8tivity Partner Network?",
+      a: "It is a commercial partner network that enables professionals, consultants, agencies, and business owners to earn agreed commercial rewards by introducing organisations to Xtreme Cardz (premium smart and metal cards), Identifine (corporate identity strategy, design, and solutions), and Xtreme Cr8tivity / CR8 (bespoke corporate memorabilia, diaries, journals, creative design, and brand experiences).",
     },
     {
-      q: "Who can become an affiliate?",
-      a: "Anyone with access to corporate executives, business owners, professionals, or organizations! Our active affiliates include corporate executives, HR managers, realtors, agency founders, university alumni, and freelance professionals nationwide.",
+      q: "Who can become a partner?",
+      a: "Professionals and organisations with access to corporate decision makers, including HR professionals and consultants, recruitment firms, branding and design agencies, IT and access control companies, business and procurement consultants, event and membership organisations, and marketing agencies.",
     },
     {
       q: "Is registration free?",
-      a: "Yes! Joining the programme is 100% free with zero registration fees, zero subscription costs, and zero hidden maintenance deductions. You will never be asked to pay to be an affiliate.",
+      a: "Yes. Joining the Identifine Partner Network is 100% free with zero registration fees, zero subscription costs, and zero hidden deductions.",
     },
     {
-      q: "What products and services can I promote?",
-      a: "You can promote our full suite of luxury laser-engraved 24K gold, matte black, and titanium smart NFC business cards, corporate employee smart badges (like De-Titan 3-in-1), RFID building access cards, hotel keycards, and digital cloud profile solutions.",
+      q: "What products and solutions can I introduce across Xtreme Cardz, Identifine, and Xtreme Cr8tivity?",
+      a: "You can introduce opportunities across all three businesses: Xtreme Cardz (Duplex Card Lite, Business Cards with QR Code, Smart NFC Cards, De-Titan Cards, Plastic ID & Business Cards, Metal ID/Membership Cards, Lanyards & Holders), Identifine (Identity Strategy, Identity Design, Identity Solutions, Identity Creation & Experience, and Organisational Identity Solutions), and Xtreme Cr8tivity / CR8 (corporate memorabilia, bespoke diaries, journals, notebooks, and customised brand experiences).",
     },
     {
-      q: "How do I refer a business?",
-      a: "Once registered, you receive a unique personal referral link (e.g. /r/your-code) and referral code. You can share your link via WhatsApp, email, or social media, or tell clients to enter your referral code when booking an order.",
+      q: "How do I introduce a prospective client?",
+      a: "Once registered, you receive your unique Partner Code and personal referral link inside your Partner Dashboard. Share your code or link with prospective clients so every opportunity across Xtreme Cardz, Identifine, or Xtreme Cr8tivity is attributed directly to your Partner ID.",
     },
     {
-      q: "How much commission do I earn?",
-      a: "You earn a flat 7.5% cash commission on every qualifying paid invoice. For example, on a ₦500,000 corporate order, your take-home cash commission is ₦37,500. On a ₦5,000,000 enterprise rollout, you earn ₦375,000.",
+      q: "How much commercial reward do I earn?",
+      a: "Rewards depend on the product tier on the client's verified invoice: Standard items earn 5%, Premium items (including smart NFC cards and Brand Identity Systems) earn 7%, Luxury (reserved for upcoming luxury editions) earns 10%, and bespoke enterprise or Xtreme Cr8tivity (CR8) projects can be structured under agreed Custom Deal percentages.",
     },
     {
-      q: "When is my commission approved?",
-      a: "Your commission is automatically approved and credited to your live dashboard wallet immediately after the referred client settles their official invoice with our sales desk.",
+      q: "When is my reward approved and credited?",
+      a: "Your commercial reward is credited to your live Partner Dashboard wallet immediately after the referred client's payment is confirmed on their official company invoice.",
     },
     {
       q: "How can I withdraw my earnings?",
-      a: "Once your balance reaches the ₦50,000 minimum threshold, simply click 'Withdraw' inside your affiliate dashboard. Payouts are processed securely via Paystack directly into any commercial or digital Nigerian bank account within 3 working hours.",
+      a: "Once your available balance reaches the active minimum withdrawal threshold, submit a withdrawal request from your Partner Dashboard. Approved payouts are transferred directly into your registered Nigerian bank account.",
     },
   ];
 
@@ -76,7 +76,7 @@ export default function FAQPage() {
                   Frequently Asked Questions
                 </h1>
                 <p className="text-sm sm:text-base text-white font-medium">
-                  Get answers to common questions about the Identifine Affiliate Programme.
+                  Get answers to common questions about the Identifine, Xtreme Cardz, and Xtreme Cr8tivity Partner Network.
                 </p>
               </div>
 

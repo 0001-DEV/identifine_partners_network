@@ -8,20 +8,24 @@ import { Menu, X, ArrowRight, ChevronDown } from "lucide-react";
 // Products and Services catalog across Identifine, Xtreme Cardz, and CR8
 const identifineServices = [
   {
-    title: "Smart Identity Systems",
-    desc: "NFC corporate digital profiles & instant contact sync",
+    title: "Identity Strategy",
+    desc: "Strategic identity consultation, positioning & enterprise architecture",
   },
   {
-    title: "RFID Facility Access",
-    desc: "Encrypted turnstile, office & high-security door credentials",
+    title: "Identity Design",
+    desc: "Corporate identity systems, visual standards & credential design",
   },
   {
-    title: "Corporate ID Infrastructure",
-    desc: "Enterprise-wide staff identification & access tiers",
+    title: "Identity Solutions",
+    desc: "End-to-end physical & digital organisational identity solutions",
   },
   {
-    title: "Instant Commission Engine",
-    desc: "Automated Paystack affiliate payouts & real-time analytics",
+    title: "Identity Creation & Experience",
+    desc: "Bespoke identity creation, seamless integration & brand touchpoints",
+  },
+  {
+    title: "Organisational Identity Solutions",
+    desc: "Comprehensive enterprise staff, access & institutional identity programmes",
   },
 ];
 
@@ -56,7 +60,7 @@ const xtremeCardzServices = [
 const cr8Services = [
   {
     title: "Brand Memorability",
-    desc: "Bespoke corporate memorabilia — Rainoil, Guinness, Optiva & more",
+    desc: "Bespoke corporate memorabilia for Rainoil, Guinness, Optiva & more",
     href: "/products/cr8#slide-02",
   },
   {
@@ -81,17 +85,26 @@ export function MarketingNav() {
   const [mobileProductsOpen, setMobileProductsOpen] = useState(false);
   const [productsDropdownOpen, setProductsDropdownOpen] = useState(false);
   const [isOverDark, setIsOverDark] = useState<boolean>(false);
+  const [activeCta, setActiveCta] = useState<"login" | "register">("register");
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pathname = usePathname();
 
-  // Navigation items: Partners links directly to the Clients section, Clients removed as standalone
+  useEffect(() => {
+    if (pathname === "/login") {
+      setActiveCta("login");
+    } else if (pathname === "/register") {
+      setActiveCta("register");
+    }
+  }, [pathname]);
+
+  // Navigation items aligned with the 3-business commercial partner network
   const navLinks = [
     { id: "hero", label: "Home", href: "/#hero" },
-    { id: "clients", label: "Partners", href: "/#clients" },
-    { id: "products", label: "Products", href: "/#products" },
-    { id: "how-it-works", label: "How It Works", href: "/#how-it-works" },
-    { id: "earnings", label: "Earnings", href: "/pricing" },
-    { id: "faq", label: "FAQ", href: "/faq" },
+    { id: "businesses", label: "Our Businesses", href: "/#businesses" },
+    { id: "products", label: "Solutions", href: "/#products" },
+    { id: "how-it-works", label: "How It Works", href: "/how-it-works" },
+    { id: "earnings", label: "Partner Rewards", href: "/pricing" },
+    { id: "faq", label: "FAQs", href: "/faq" },
   ];
 
   // Active section tracking
@@ -99,6 +112,11 @@ export function MarketingNav() {
 
   // Handle route-specific active state and scrollspy on the home page
   useEffect(() => {
+    if (pathname === "/how-it-works") {
+      setActiveId("how-it-works");
+      setIsOverDark(false);
+      return;
+    }
     if (pathname === "/faq") {
       setActiveId("faq");
       setIsOverDark(false);
@@ -121,6 +139,7 @@ export function MarketingNav() {
 
     const sectionIds = [
       "hero",
+      "businesses",
       "partners-scroll",
       "clients",
       "products",
@@ -183,7 +202,12 @@ export function MarketingNav() {
 
   // Smooth scroll handler for anchor links on the homepage
   const handleNavClick = (e: React.MouseEvent, link: (typeof navLinks)[0]) => {
-    if (pathname === "/" && link.id !== "faq" && link.id !== "earnings") {
+    if (
+      pathname === "/" &&
+      link.id !== "faq" &&
+      link.id !== "earnings" &&
+      link.id !== "how-it-works"
+    ) {
       const el = document.getElementById(link.id);
       if (el) {
         e.preventDefault();
@@ -232,30 +256,20 @@ export function MarketingNav() {
       }`}
     >
       <div className="w-full flex h-full items-center justify-between px-3 sm:px-6 md:px-8 lg:px-10">
-        {/* Brand Logo: Xtreme Cardz */}
+        {/* Brand Logo: Identifine */}
         <Link
           href="/"
           className="flex items-center gap-2 select-none group shrink-0"
         >
-          {/* XTREME CARDZ LOGO (Icon + Text Horizontal Lockup) */}
-          <div className="flex items-center gap-2 h-7 sm:h-8">
-            <img
-              src="/xtreme-cardz-icon.png"
-              alt="Xtreme Cardz Icon"
-              className="h-7 sm:h-8 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
-            />
-            <img
-              src={isOverDark ? "/xtreme-cardz-text-white.png" : "/xtreme-cardz-text.png"}
-              alt="Xtreme Cardz Text"
-              className={`h-3.5 sm:h-4 w-auto object-contain transition-all duration-300 ${
-                isOverDark ? "" : "brightness-0"
-              }`}
-            />
-          </div>
+          <img
+            src={isOverDark ? "/identifine_logo.webp" : "/identifine_logo_dark.webp"}
+            alt="Identifine"
+            className="h-7 sm:h-8 w-auto object-contain transition-transform group-hover:scale-105 duration-200"
+          />
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="relative hidden md:flex items-stretch h-full">
+        <nav className="relative hidden lg:flex items-stretch h-full">
           {navLinks.map((link) => {
             const isActive = activeId === link.id;
 
@@ -448,7 +462,7 @@ export function MarketingNav() {
                                 onClick={() => setProductsDropdownOpen(false)}
                                 className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:text-[#F59E0B] transition-colors"
                               >
-                                <span>Open CR8 2025–2026 Works</span>
+                                <span>Open CR8 2025 / 2026 Works</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </Link>
                             </div>
@@ -516,23 +530,50 @@ export function MarketingNav() {
           })}
         </nav>
 
-        {/* Actions & CTA */}
-        <div className="hidden md:flex items-center gap-3 shrink-0">
+        {/* Actions & CTA Toggle Pill */}
+        <div
+          className={`hidden lg:inline-flex items-center p-1 rounded-full shrink-0 border transition-colors ${
+            isOverDark
+              ? "bg-white/10 border-white/25"
+              : "bg-white border-neutral-300 shadow-sm"
+          }`}
+        >
           <Link
-            href="/portal?tab=register"
-            style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
-            className={`inline-flex items-center gap-1.5 rounded-full px-6 py-2.5 text-xs font-semibold transition shadow-md hover:scale-[1.02] ${
-              isOverDark
-                ? "bg-black hover:bg-neutral-800 text-white border border-white/30"
-                : "bg-black hover:bg-neutral-800 text-white border border-transparent"
+            href="/portal?tab=login"
+            onClick={() => setActiveCta("login")}
+            style={
+              activeCta === "login"
+                ? { backgroundColor: "#000000", color: "#FFFFFF" }
+                : { backgroundColor: "#FFFFFF", color: "#000000" }
+            }
+            className={`inline-flex items-center justify-center rounded-full px-4 py-2 text-xs font-semibold transition-all duration-300 ${
+              activeCta === "login"
+                ? "bg-black text-white shadow-md"
+                : "bg-white text-black hover:bg-neutral-100"
             }`}
           >
-            <span>Become an Affiliate</span>
+            Partner Sign In
+          </Link>
+          <Link
+            href="/portal?tab=register"
+            onClick={() => setActiveCta("register")}
+            style={
+              activeCta === "register"
+                ? { backgroundColor: "#000000", color: "#FFFFFF" }
+                : { backgroundColor: "#FFFFFF", color: "#000000" }
+            }
+            className={`inline-flex items-center justify-center rounded-full px-5 py-2 text-xs font-semibold transition-all duration-300 ${
+              activeCta === "register"
+                ? "bg-black text-white shadow-md"
+                : "bg-white text-black hover:bg-neutral-100"
+            }`}
+          >
+            <span>Become a Partner</span>
           </Link>
         </div>
 
-        {/* Mobile Hamburger Button */}
-        <div className="flex md:hidden items-center gap-2">
+        {/* Mobile & Tablet Hamburger Button */}
+        <div className="flex lg:hidden items-center gap-2">
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className={`rounded-lg p-2 focus:outline-none transition-colors ${
@@ -545,9 +586,9 @@ export function MarketingNav() {
         </div>
       </div>
 
-      {/* Mobile Drawer (White Theme) */}
+      {/* Mobile & Tablet Drawer (White Theme) */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-b border-neutral-200 bg-white text-black px-4 pt-2 pb-6 space-y-3 shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain">
+        <div className="lg:hidden border-b border-neutral-200 bg-white text-black px-4 pt-2 pb-6 space-y-3 shadow-lg max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain">
           <div className="flex flex-col space-y-1.5 pt-2">
             {navLinks.map((link) => {
               const isActive = activeId === link.id;
@@ -673,13 +714,35 @@ export function MarketingNav() {
 
           <div className="pt-3 border-t border-neutral-200 flex flex-col gap-2.5">
             <Link
-              href="/portal?tab=register"
-              onClick={() => setMobileMenuOpen(false)}
-              style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
-              className="w-full text-center rounded-xl bg-black hover:bg-neutral-800 py-3 text-xs font-semibold text-white transition flex items-center justify-center gap-1.5 shadow-md"
+              href="/portal?tab=login"
+              onClick={() => {
+                setActiveCta("login");
+                setMobileMenuOpen(false);
+              }}
+              style={
+                activeCta === "login"
+                  ? { backgroundColor: "#000000", color: "#FFFFFF" }
+                  : { backgroundColor: "#FFFFFF", color: "#000000" }
+              }
+              className="w-full text-center rounded-xl border border-neutral-300 py-3 text-xs font-semibold transition"
             >
-              <span>Become an Affiliate</span>
-              <ArrowRight className="w-3.5 h-3.5 text-white" />
+              Partner Sign In
+            </Link>
+            <Link
+              href="/portal?tab=register"
+              onClick={() => {
+                setActiveCta("register");
+                setMobileMenuOpen(false);
+              }}
+              style={
+                activeCta === "register"
+                  ? { backgroundColor: "#000000", color: "#FFFFFF" }
+                  : { backgroundColor: "#FFFFFF", color: "#000000" }
+              }
+              className="w-full text-center rounded-xl border border-neutral-300 py-3 text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-md"
+            >
+              <span>Become a Partner</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
         </div>

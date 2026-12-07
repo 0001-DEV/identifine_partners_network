@@ -40,9 +40,17 @@ textarea {
   }
 }
 
-/* Respect iOS home-indicator safe area on footers */
+/* Respect iOS home-indicator & notch safe areas across iOS & Android */
 footer {
   padding-bottom: max(2.5rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* ==========================================================================
@@ -487,6 +495,24 @@ html.light [data-dark="true"] span:not(.text-black) {
   color: #FFFFFF !important;
 }
 
+/* White cards placed inside dark sections must keep crisp dark readable text */
+[data-dark="true"] [data-light-card="true"],
+html.light [data-dark="true"] [data-light-card="true"],
+[data-dark="true"] [data-light-card="true"] h3,
+html.light [data-dark="true"] [data-light-card="true"] h3 {
+  color: #000000 !important;
+}
+
+[data-dark="true"] [data-light-card="true"] p,
+html.light [data-dark="true"] [data-light-card="true"] p {
+  color: #374151 !important;
+}
+
+[data-dark="true"] [data-light-card="true"] span,
+html.light [data-dark="true"] [data-light-card="true"] span {
+  color: #D97706 !important;
+}
+
 html.light header {
   background-color: rgba(250, 248, 245, 0.94) !important;
   border-color: #E8E4DA !important;
@@ -501,58 +527,91 @@ html.light textarea {
 }
 
 .neumorphic-auth input:not([type="checkbox"]):not([type="radio"]),
-html.light .neumorphic-auth input:not([type="checkbox"]):not([type="radio"]) {
+.neumorphic-auth textarea,
+html.light .neumorphic-auth input:not([type="checkbox"]):not([type="radio"]),
+html.light .neumorphic-auth textarea {
   background-color: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
 }
 .neumorphic-auth-dark input:not([type="checkbox"]):not([type="radio"]),
-html.light .neumorphic-auth-dark input:not([type="checkbox"]):not([type="radio"]) {
+.neumorphic-auth-dark textarea,
+html.light .neumorphic-auth-dark input:not([type="checkbox"]):not([type="radio"]),
+html.light .neumorphic-auth-dark textarea {
   color: #F8FAFC !important;
 }
 .neumorphic-auth-light input:not([type="checkbox"]):not([type="radio"]),
-html.light .neumorphic-auth-light input:not([type="checkbox"]):not([type="radio"]) {
+.neumorphic-auth-light textarea,
+html.light .neumorphic-auth-light input:not([type="checkbox"]):not([type="radio"]),
+html.light .neumorphic-auth-light textarea {
   color: #0F172A !important;
 }
 
 /* ==========================================================================
    SYNCED DARK MODE FOR AUTHENTICATED DASHBOARDS (.dashboard-shell-dark)
+   Note: Browsers normalize inline hex colors to rgb(...), so we match both!
    ========================================================================== */
 .dashboard-shell-dark [style*="#F2F4F8"],
-.dashboard-shell-dark [style*="#E5E8EF"] {
+.dashboard-shell-dark [style*="#E5E8EF"],
+.dashboard-shell-dark [style*="rgb(242, 244, 248)"],
+.dashboard-shell-dark [style*="rgb(229, 232, 239)"] {
   background: linear-gradient(145deg, #161922 0%, #11141C 52%, #0D1017 100%) !important;
   border-color: rgba(156, 163, 175, 0.22) !important;
   box-shadow: 0 28px 70px -18px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.06) !important;
 }
 
 .dashboard-shell-dark [style*="#F8F9FB"],
-.dashboard-shell-dark [style*="#ECEFF4"] {
+.dashboard-shell-dark [style*="#ECEFF4"],
+.dashboard-shell-dark [style*="#F9FAFC"],
+.dashboard-shell-dark [style*="#E9ECF2"],
+.dashboard-shell-dark [style*="rgb(248, 249, 251)"],
+.dashboard-shell-dark [style*="rgb(236, 239, 244)"],
+.dashboard-shell-dark [style*="rgb(249, 250, 252)"],
+.dashboard-shell-dark [style*="rgb(233, 236, 242)"] {
   background: linear-gradient(145deg, #1F232F 0%, #181B25 100%) !important;
   border-color: rgba(156, 163, 175, 0.22) !important;
   box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.55), inset 0 1px 1px rgba(255, 255, 255, 0.07) !important;
+}
+
+.dashboard-shell-dark [style*="#D9DDE6"],
+.dashboard-shell-dark [style*="rgb(217, 221, 230)"] {
+  background: #151822 !important;
+  border-color: #374151 !important;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45) !important;
 }
 
 .dashboard-shell-dark .text-neutral-900 {
   color: #F9FAFB !important;
 }
 .dashboard-shell-dark .text-neutral-800 {
-  color: #E5E7EB !important;
+  color: #F3F4F6 !important;
 }
 .dashboard-shell-dark .text-neutral-700 {
-  color: #D1D5DB !important;
+  color: #E5E7EB !important;
 }
 .dashboard-shell-dark .text-neutral-600,
 .dashboard-shell-dark .text-neutral-500 {
-  color: #9CA3AF !important;
+  color: #CBD5E1 !important;
 }
 
 .dashboard-shell-dark .bg-white,
+.dashboard-shell-dark .bg-white\/60,
+.dashboard-shell-dark .bg-white\/70,
 .dashboard-shell-dark .bg-white\/80,
 .dashboard-shell-dark .bg-white\/90,
+.dashboard-shell-dark .bg-neutral-50,
 .dashboard-shell-dark .bg-neutral-200\/70,
+.dashboard-shell-dark .bg-neutral-200,
+.dashboard-shell-dark .bg-neutral-100\/90,
 .dashboard-shell-dark .bg-neutral-100 {
   background-color: #202431 !important;
   border-color: rgba(156, 163, 175, 0.24) !important;
+}
+
+.dashboard-shell-dark .hover\:bg-neutral-100:hover,
+.dashboard-shell-dark .hover\:bg-neutral-50:hover,
+.dashboard-shell-dark .hover\:bg-white:hover {
+  background-color: #2A2F3E !important;
 }
 
 .dashboard-shell-dark input,
@@ -564,24 +623,146 @@ html.light .neumorphic-auth-light input:not([type="checkbox"]):not([type="radio"
 }
 .dashboard-shell-dark input::placeholder,
 .dashboard-shell-dark textarea::placeholder {
-  color: #6B7280 !important;
+  color: #9CA3AF !important;
 }
 
-/* Keep KPI pearl cards & active nav pills crisp in dark dashboard mode */
-.dashboard-shell-dark main .btn-3d-pearl {
+/* Keep KPI & modal pearl buttons crisp dark-with-white-text in dark dashboard mode */
+.dashboard-shell-dark main .btn-3d-pearl,
+.dashboard-shell-dark .fixed .btn-3d-pearl {
   background: linear-gradient(180deg, #272C3A 0%, #1E222E 58%, #171A24 100%) !important;
   color: #F9FAFB !important;
   border-color: rgba(156, 163, 175, 0.32) !important;
   box-shadow: 0 6px 14px -4px rgba(0, 0, 0, 0.5), 0 3px 0 #0B0D13, inset 0 1px 1px rgba(255, 255, 255, 0.1) !important;
 }
+.dashboard-shell-dark .fixed .btn-3d-pearl * {
+  color: #F9FAFB !important;
+}
+
+/* Active sidebar & mobile bottom bar button in dark mode: sleek transparent glassmorphism */
 .dashboard-shell-dark aside .btn-3d-pearl,
 .dashboard-shell-dark nav .btn-3d-pearl {
-  background: linear-gradient(180deg, #F8F9FB 0%, #E5E7EB 58%, #D1D5DB 100%) !important;
-  color: #111827 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+  color: #FFFFFF !important;
 }
+.dashboard-shell-dark aside .btn-3d-pearl span,
+.dashboard-shell-dark aside .btn-3d-pearl svg,
 .dashboard-shell-dark aside .btn-3d-pearl .text-neutral-900,
+.dashboard-shell-dark nav .btn-3d-pearl span,
+.dashboard-shell-dark nav .btn-3d-pearl svg,
 .dashboard-shell-dark nav .btn-3d-pearl .text-neutral-900 {
-  color: #111827 !important;
+  color: #FFFFFF !important;
+}
+.dashboard-shell-dark aside .btn-3d-pearl .icon-3d-orb-light,
+.dashboard-shell-dark nav .btn-3d-pearl .icon-3d-orb-light {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  box-shadow: none !important;
+  color: #FFFFFF !important;
+}
+.dashboard-shell-dark .btn-3d-emerald,
+.dashboard-shell-dark .btn-3d-emerald span,
+.dashboard-shell-dark .btn-3d-emerald svg {
+  color: #000000 !important;
+}
+.dashboard-shell-dark .bg-\[\#F59E0B\],
+.dashboard-shell-dark .bg-amber-400,
+.dashboard-shell-dark .bg-amber-500 {
+  color: #000000 !important;
+}
+
+/* Global Dark Mode safeguard: any white or light-gray surface across the entire app MUST use crisp black text */
+html.dark .bg-white:not(.dashboard-shell-dark .bg-white),
+html.dark .bg-white\/95:not(.dashboard-shell-dark .bg-white\/95),
+html.dark .bg-white\/90:not(.dashboard-shell-dark .bg-white\/90),
+html.dark .bg-white\/85:not(.dashboard-shell-dark .bg-white\/85),
+html.dark .bg-white\/80:not(.dashboard-shell-dark .bg-white\/80),
+html.dark .bg-\[\#F8F9FA\],
+html.dark .bg-\[\#FAFAFB\],
+html.dark .bg-\[\#ECEEF2\],
+html.dark .bg-\[\#F0F1F4\],
+html.dark .bg-neutral-50,
+html.dark .bg-neutral-100:not(.dashboard-shell-dark .bg-neutral-100),
+html.dark .bg-neutral-200,
+html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark .bg-gray-200,
+html.dark .bg-slate-50,
+html.dark .bg-slate-100 {
+  color: #000000 !important;
+}
+
+html.dark .bg-neutral-50 h1,
+html.dark .bg-neutral-50 h2,
+html.dark .bg-neutral-50 h3,
+html.dark .bg-neutral-50 h4,
+html.dark .bg-neutral-50 p,
+html.dark .bg-neutral-50 span:not(.text-white),
+html.dark .bg-neutral-200 h1,
+html.dark .bg-neutral-200 h2,
+html.dark .bg-neutral-200 h3,
+html.dark .bg-neutral-200 p,
+html.dark .bg-neutral-200 span:not(.text-white),
+html.dark .bg-gray-50 h1,
+html.dark .bg-gray-50 h2,
+html.dark .bg-gray-50 h3,
+html.dark .bg-gray-50 p,
+html.dark .bg-gray-100 h1,
+html.dark .bg-gray-100 h2,
+html.dark .bg-gray-100 h3,
+html.dark .bg-gray-100 p,
+html.dark .bg-gray-200 p,
+html.dark .bg-gray-200 span:not(.text-white),
+html.dark .dashboard-shell-dark [style*="background-color: #FFFFFF"] *,
+html.dark .dashboard-shell-dark [style*="backgroundColor: #FFFFFF"] * {
+  color: #000000 !important;
+}
+
+/* Keep pearl buttons in dark mode outside main dark KPIs strictly black text */
+html.dark .btn-3d-pearl:not(.dashboard-shell-dark main .btn-3d-pearl),
+html.dark .btn-3d-pearl:not(.dashboard-shell-dark main .btn-3d-pearl) * {
+  color: #000000 !important;
+}
+
+/* Guarantee dark/obsidian buttons and black backgrounds ALWAYS keep crisp white text */
+.btn-3d-obsidian,
+.btn-3d-obsidian span,
+.btn-3d-obsidian svg,
+html.dark .bg-black,
+html.dark .bg-black > span,
+html.dark .bg-black > a {
+  color: #FFFFFF !important;
+}
+
+/* Guarantee KPI cards inside dark dashboard have crisp bright text on dark obsidian */
+.dashboard-shell-dark main .btn-3d-pearl .text-neutral-900 {
+  color: #FFFFFF !important;
+}
+.dashboard-shell-dark main .btn-3d-pearl .text-neutral-600,
+.dashboard-shell-dark main .btn-3d-pearl .text-neutral-500 {
+  color: #CBD5E1 !important;
+}
+
+/* Guarantee dark auth screen labels & buttons stay high-contrast */
+.neumorphic-auth-dark .bg-\[\#F59E0B\],
+.neumorphic-auth-dark .bg-\[\#F59E0B\] * {
+  color: #000000 !important;
+}
+
+/* Smooth rise-up reveal animation for website sections */
+.section-rise-init {
+  opacity: 0;
+  transform: translateY(34px);
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.section-rise-init.section-rise-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 html.light input::placeholder,

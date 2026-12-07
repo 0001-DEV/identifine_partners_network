@@ -121,8 +121,15 @@ export async function POST(req: NextRequest) {
         referralCode,
         commissionRate: db.settings.defaultCommissionRate,
         partnerTier: "REFERRAL",
-        approvalStatus: "APPROVED",
+        approvalStatus: db.settings.requirePartnerApproval ? "PENDING" : "APPROVED",
         profession: body.profession?.trim() || "",
+        organization: body.organization?.trim() || "",
+        location: body.location?.trim() || "",
+        partnerType: body.partnerType?.trim() || "",
+        businessInterests: Array.isArray(body.businessInterests)
+          ? body.businessInterests.map((item: unknown) => String(item))
+          : [],
+        networkDescription: body.networkDescription?.trim() || "",
         bankName: bankName?.trim() || "",
         accountNumber: accountNumber?.trim() || "",
         accountName: accountName?.trim() || name.trim().toUpperCase(),
@@ -134,6 +141,7 @@ export async function POST(req: NextRequest) {
 
       return NextResponse.json({
         user: newUser,
+        pendingApproval: Boolean(db.settings.requirePartnerApproval),
         summary: getAffiliateWalletSummary(db, newUser.id),
       });
     }
@@ -156,10 +164,114 @@ export async function POST(req: NextRequest) {
           { status: 401 }
         );
       }
+      if (user.role !== "ADMIN" && user.approvalStatus === "PENDING") {
+        return NextResponse.json(
+          {
+            error:
+              "Your partner application is currently under review. You will be able to access your dashboard as soon as our team approves your account.",
+          },
+          { status: 403 }
+        );
+      }
+      if (user.role !== "ADMIN" && user.approvalStatus === "SUSPENDED") {
+        return NextResponse.json(
+          {
+            error:
+              "Your partner account is currently suspended. Please contact Identifine Support on WhatsApp for assistance.",
+          },
+          { status: 403 }
+        );
+      }
       return NextResponse.json({
         user,
         summary: getAffiliateWalletSummary(db, user.id),
       });
+    }
+
+    // 2B. SELF-SERVICE FORGOT PASSWORD RESET (EMAIL + PHONE VERIFICATION)
+    if (action === "RESET_PASSWORD_SELF") {
+      const { email, phone, newPassword } = body;
+      if (!email || !phone || !newPassword) {
+        return NextResponse.json(
+          { error: "Email, registered phone number, and a new password are required." },
+          { status: 400 }
+        );
+      }
+      if (String(newPassword).trim().length < 4) {
+        return NextResponse.json(
+          { error: "New password must be at least 4 characters long." },
+          { status: 400 }
+        );
+      }
+      const user = db.users.find(
+        (u) => u.email.toLowerCase() === String(email).trim().toLowerCase()
+      );
+      if (!user) {
+        return NextResponse.json(
+          { error: "No partner account matches that email address." },
+          { status: 404 }
+        );
+      }
+      const normalizePhone = (val: string) => {
+        const digits = val.replace(/\D/g, "");
+        if (digits.startsWith("234") && digits.length >= 13) {
+          return digits.slice(3);
+        }
+        if (digits.startsWith("0") && digits.length >= 11) {
+          return digits.slice(1);
+        }
+        return digits;
+      };
+      const storedPhone = normalizePhone(user.phone || "");
+      const providedPhone = normalizePhone(String(phone || ""));
+      if (!storedPhone || storedPhone !== providedPhone) {
+        return NextResponse.json(
+          {
+            error:
+              "Phone number does not match our records for this email. Contact Identifine Support on WhatsApp for assistance.",
+          },
+          { status: 401 }
+        );
+      }
+      user.password = String(newPassword).trim();
+      saveDb(db);
+      return NextResponse.json({
+        success: true,
+        message: "Password updated successfully. You can now sign in.",
+      });
+    }
+
+    // 2C. ADMIN RESET PARTNER PASSWORD
+    if (action === "ADMIN_RESET_PASSWORD") {
+      const { userId, newPassword } = body;
+      if (!userId || !newPassword || String(newPassword).trim().length < 4) {
+        return NextResponse.json(
+          { error: "Valid userId and a password of at least 4 characters are required." },
+          { status: 400 }
+        );
+      }
+      const user = db.users.find((u) => u.id === userId);
+      if (!user) {
+        return NextResponse.json({ error: "Partner not found." }, { status: 404 });
+      }
+      user.password = String(newPassword).trim();
+      saveDb(db);
+      return NextResponse.json({ success: true, user });
+    }
+
+    // 2D. ADMIN DELETE PARTNER ACCOUNT
+    if (action === "DELETE_PARTNER") {
+      const { userId } = body;
+      const idx = db.users.findIndex((u) => u.id === userId && u.role !== "ADMIN");
+      if (idx === -1) {
+        return NextResponse.json(
+          { error: "Partner not found or cannot delete admin." },
+          { status: 404 }
+        );
+      }
+      db.users.splice(idx, 1);
+      saveDb(db);
+      return NextResponse.json({ success: true });
     }
 
     // 3. UPDATE AFFILIATE BANK ACCOUNT DETAILS
@@ -199,8 +311,24 @@ export async function POST(req: NextRequest) {
           (codeToMatch && u.referralCode.toLowerCase() === codeToMatch)
       );
 
-      // If affiliate is not in local db, fallback to the primary account so customer inquiry is never rejected
-      const targetAffiliate = affiliate || db.users[0];
+      if (!affiliate) {
+        return NextResponse.json(
+          { error: "Invalid or deactivated partner code. Please check the code and try again." },
+          { status: 404 }
+        );
+      }
+
+      if (affiliate.approvalStatus === "SUSPENDED" || affiliate.approvalStatus === "PENDING") {
+        return NextResponse.json(
+          {
+            error:
+              "This partner account is currently paused from accepting referrals. Please contact Identifine Support.",
+          },
+          { status: 403 }
+        );
+      }
+
+      const targetAffiliate = affiliate;
 
       if (!businessName) {
         return NextResponse.json(
@@ -212,6 +340,7 @@ export async function POST(req: NextRequest) {
       // First-Introducer Attribution Lock (90-Day Protection against duplicate partner claims)
       const normalizedBiz = businessName.trim().toLowerCase();
       const normalizedPhone = (contactPhone || "").replace(/\D/g, "");
+      const normalizedEmail = (contactEmail || "").trim().toLowerCase();
       const ninetyDaysMs = 90 * 24 * 60 * 60 * 1000;
       const existingAttribution = db.referrals.find((r) => {
         if (r.status === "CANCELLED") return false;
@@ -223,7 +352,12 @@ export async function POST(req: NextRequest) {
           normalizedPhone.length >= 8 &&
           existingPhone.length >= 8 &&
           existingPhone === normalizedPhone;
-        return (sameBiz || samePhone) && r.affiliateId !== targetAffiliate.id;
+        const existingEmail = (r.contactEmail || "").trim().toLowerCase();
+        const sameEmail =
+          normalizedEmail.length > 3 &&
+          existingEmail.length > 3 &&
+          existingEmail === normalizedEmail;
+        return (sameBiz || samePhone || sameEmail) && r.affiliateId !== targetAffiliate.id;
       });
 
       if (existingAttribution) {
@@ -557,7 +691,12 @@ export async function POST(req: NextRequest) {
         companyBankName,
         companyAccountNumber,
         companyAccountName,
+        requirePartnerApproval,
       } = body;
+
+      if (requirePartnerApproval !== undefined) {
+        db.settings.requirePartnerApproval = Boolean(requirePartnerApproval);
+      }
 
       if (defaultCommissionRate !== undefined) {
         const rate = Number(defaultCommissionRate);

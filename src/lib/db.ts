@@ -18,6 +18,11 @@ export interface User {
   partnerTier?: PartnerTier;
   approvalStatus?: ApprovalStatus;
   profession?: string;
+  organization?: string;
+  location?: string;
+  partnerType?: string;
+  businessInterests?: string[];
+  networkDescription?: string;
   bankName: string;
   accountNumber: string;
   accountName: string;
@@ -106,6 +111,7 @@ export interface PlatformSettings {
   companyAccountName: string;
   defaultCommissionRate: number; // 7.5%
   minWithdrawalAmount: number; // e.g. 50000
+  requirePartnerApproval?: boolean; // When true, new partner applications stay PENDING until admin approves
   currencySymbol: string; // "₦" or "$"
   currencyCode: string; // "NGN" or "USD"
   servicePackages: {

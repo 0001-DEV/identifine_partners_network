@@ -7,7 +7,7 @@ import { MarketingNav } from "@/components/MarketingNav";
 import { MarketingFooter } from "@/components/MarketingFooter";
 import { SitePreloader, getHasPlayedInClientSession } from "@/components/SitePreloader";
 import {
-  Sparkles,
+  Compass,
   ArrowRight,
   ArrowLeft,
   ShieldCheck,
@@ -395,56 +395,67 @@ export default function HomePage() {
         {/* =========================================================================
             1. HERO SECTION: TEXT ONLY (Increased headline height, reduced copy height)
            ========================================================================= */}
-        <section id="hero" className="pt-20 sm:pt-32 pb-8 sm:pb-10 px-4 sm:px-6 bg-white">
+        <section id="hero" className="pt-20 sm:pt-32 pb-20 sm:pb-28 px-4 sm:px-6 bg-white">
           <div className="mx-auto max-w-5xl text-center space-y-5 sm:space-y-6">
             <h1
               id="hero-headline"
-              className={`text-4xl sm:text-6xl md:text-8xl lg:text-[88px] xl:text-[96px] font-normal tracking-tight leading-[1.08] sm:leading-[1.05] transition-all duration-1000 ease-out ${
+              className={`space-y-1.5 text-4xl sm:text-6xl md:text-7xl lg:text-[78px] xl:text-[88px] font-normal tracking-tight leading-[1.08] transition-all duration-1000 ease-out ${
                 isHeroHeadlineRevealed
                   ? "opacity-100 scale-100 translate-y-0 text-black drop-shadow-none"
                   : "opacity-0 scale-90 translate-y-2 text-[#F59E0B] drop-shadow-[0_0_35px_rgba(245,158,11,0.9)]"
               }`}
             >
-              Turn Your Network Into Recurring Cash
+              <span className="block">Your network</span>
+              <span className="block">Your influence</span>
+              <span className="block">New opportunities</span>
             </h1>
 
-            <p className="text-sm sm:text-base md:text-[17px] text-neutral-600 font-normal leading-relaxed max-w-2xl mx-auto">
-              Join our high-earning affiliate program. Refer corporate clients, creative agencies, and luxury establishments to custom metal smart cards and digital identity suites. Earn high-yield recurring commissions on every closed deal with automated referral tracking and instant payouts.
-            </p>
+            <div className="space-y-3 max-w-2xl mx-auto pt-4 sm:pt-6">
+              <p className="text-lg sm:text-2xl md:text-3xl text-black font-normal tracking-tight leading-[1.18]">
+                Turn your professional relationships into valuable business opportunities.
+              </p>
+              <p className="text-sm sm:text-base md:text-[17px] text-neutral-600 font-normal leading-relaxed">
+                Partner with Xtreme Cardz, Identifine and Xtreme Cr8tivity to connect businesses and organisations to distinctive card products and broader identity solutions.
+              </p>
+              <p className="text-sm sm:text-base md:text-[17px] text-neutral-600 font-normal leading-relaxed">
+                You identify opportunities and introduce prospective clients. We bring the expertise, solutions and fulfilment. You earn agreed commercial rewards on eligible business successfully generated.
+              </p>
+            </div>
 
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-2 w-full sm:w-auto">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 pt-4 pb-6 sm:pb-10 w-full sm:w-auto">
               <Link
                 href="/portal?tab=register"
                 style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
                 className="w-full sm:w-auto text-center rounded-full bg-black hover:bg-neutral-800 text-white px-7 py-3.5 sm:px-9 sm:py-4 text-sm sm:text-base font-medium shadow-md hover:scale-105 transition"
               >
-                Join Affiliate Program
+                Become a Partner
               </Link>
               <Link
-                href="/pricing"
+                href="/how-it-works"
                 style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
-                className="btn-white w-full sm:w-auto text-center rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-black px-7 py-3.5 sm:px-9 sm:py-4 text-sm sm:text-base font-medium shadow-sm hover:scale-105 transition"
+                className="btn-white w-full sm:w-auto text-center inline-flex items-center justify-center gap-2 rounded-full border border-neutral-300 bg-white hover:bg-neutral-50 text-black px-7 py-3.5 sm:px-9 sm:py-4 text-sm sm:text-base font-medium shadow-sm hover:scale-105 transition"
               >
-                Affiliate Commission Guide
+                <span>Explore How It Works</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
           </div>
         </section>
 
         {/* =========================================================================
-            1B. PINNED HORIZONTAL CONTAINER OF PICTURES (MOVES ON SCROLL)
-                "people who partner with us" placed directly with the images
+            1A. PINNED HORIZONTAL CONTAINER OF PICTURES (MOVES ON SCROLL)
+                Uses stable 100svh so mobile scrolling up & down stays smooth with zero hang
            ========================================================================= */}
         <section
           ref={heroSectionRef}
           id="partners-scroll"
-          className="relative w-full h-[380vh] sm:h-[420vh] bg-white border-b border-neutral-200"
+          className="relative w-full h-[320svh] sm:h-[420svh] bg-white border-b border-neutral-200"
         >
           {/* Sticky Viewport: Pins beneath header as user scrolls, animating cards horizontally */}
-          <div className="sticky top-16 sm:top-20 h-[calc(100dvh-64px)] sm:h-[calc(100dvh-80px)] w-full flex flex-col justify-center overflow-hidden bg-white">
+          <div className="sticky top-16 sm:top-20 h-[calc(100svh-64px)] sm:h-[calc(100svh-80px)] w-full flex flex-col justify-center overflow-hidden bg-white">
             {/* people who partner with us: CENTER ALIGNED directly attached to images */}
-            <div className="w-full text-center px-4 mb-3 sm:mb-4">
-              <p className="text-sm sm:text-base text-gray-500 font-medium lowercase">
+            <div className="w-full text-center px-4 mb-5 sm:mb-7">
+              <p className="text-2xl sm:text-4xl md:text-5xl text-black font-normal tracking-tight lowercase">
                 people who partner with us
               </p>
             </div>
@@ -511,6 +522,90 @@ export default function HomePage() {
         </section>
 
         {/* =========================================================================
+            1B. THREE BUSINESSES / DIFFERENT CAPABILITIES / MULTIPLE WAYS TO CREATE VALUE
+           ========================================================================= */}
+        <section id="businesses" className="py-16 sm:py-24 px-4 sm:px-6 bg-white border-t border-neutral-100">
+          <div className="mx-auto max-w-6xl">
+            <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-4">
+              <div className="space-y-1.5 text-2xl sm:text-4xl md:text-5xl font-normal tracking-tight text-black leading-[1.12]">
+                <p>Three Businesses</p>
+                <p>Different Capabilities</p>
+                <p>Multiple Ways to Create Value</p>
+              </div>
+              <p className="text-sm sm:text-base text-neutral-600 leading-relaxed pt-2">
+                Each participating business retains its own products, pricing, and delivery excellence. Our Partner Network gives you one commercial gateway across all three.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+              {[
+                {
+                  name: "XTREME CARDZ",
+                  subtitle: "Premium card products and specialised card solutions.",
+                  desc: "Metal cards, plastic cards, employee identification, executive business cards, smart NFC cards and specialised card applications.",
+                  tag: "Card Product Partnership",
+                  href: "/products/xtremecardz",
+                },
+                {
+                  name: "IDENTIFINE",
+                  subtitle: "Identity strategy, design and solutions.",
+                  desc: "Identity consultation, corporate identity design, identity creation, integration and organisational identity experience.",
+                  tag: "Identity Solutions Partnership",
+                  href: "/#products",
+                },
+                {
+                  name: "XTREME CR8TIVITY (CR8)",
+                  subtitle: "Design, innovation and bespoke corporate solutions.",
+                  desc: "Corporate memorabilia, bespoke diaries, journals, notebooks, creative design, innovation and customised brand experiences.",
+                  tag: "Design & Corporate Solutions",
+                  href: "/products/cr8",
+                },
+              ].map((biz) => (
+                <div
+                  key={biz.name}
+                  data-dark="true"
+                  style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
+                  className="group rounded-3xl border border-white/15 bg-black p-7 sm:p-8 flex flex-col justify-between transition-all duration-300 hover:border-[#F59E0B]/60 hover:shadow-2xl"
+                >
+                  <div>
+                    <div className="flex items-center justify-end mb-5">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-white border border-white/20">
+                        {biz.tag}
+                      </span>
+                    </div>
+                    <h3 style={{ color: "#FFFFFF" }} className="text-xl sm:text-2xl font-semibold tracking-tight !text-white">
+                      {biz.name}
+                    </h3>
+                    <p style={{ color: "#FFFFFF" }} className="text-sm font-medium !text-white opacity-90 mt-2">
+                      {biz.subtitle}
+                    </p>
+                    <p style={{ color: "#D1D5DB" }} className="text-sm !text-neutral-300 leading-relaxed mt-3">
+                      {biz.desc}
+                    </p>
+                  </div>
+                  <div className="mt-6 pt-5 border-t border-white/15 flex items-center justify-between">
+                    <Link
+                      href={biz.href}
+                      style={{ color: "#FFFFFF" }}
+                      className="text-xs font-semibold !text-white inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform"
+                    >
+                      <span>Explore Solutions (Products)</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <Link
+                      href="/portal?tab=register"
+                      className="text-xs font-semibold text-[#FBBF24] hover:text-white transition"
+                    >
+                      Partner &rarr;
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* =========================================================================
             1C. OUR CLIENTS SECTION (Continuous Kinetic Horizon Stream)
                 Outer section with dark background and pure white text;
                 Small container holding the logos has a clean white background.
@@ -541,7 +636,7 @@ export default function HomePage() {
             <div className="marquee-track relative w-full overflow-hidden select-none rounded-2xl bg-white shadow-2xl border border-neutral-100 py-6">
               {/* Upper Track: Standard Linear Marquee (Glides Left) */}
               <div className="relative w-full overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]">
-                <div className="animate-standard-marquee-left gap-12 sm:gap-16 md:gap-20 flex items-center will-change-transform">
+                <div className="animate-standard-marquee-left gap-5 sm:gap-14 md:gap-20 flex items-center will-change-transform">
                   {[...clientLogosRow1, ...clientLogosRow1].map((client, idx) => (
                     <div
                       key={`${client.name}-${idx}`}
@@ -563,7 +658,7 @@ export default function HomePage() {
 
               {/* Lower Track: Standard Linear Marquee (Glides Right) */}
               <div className="relative w-full overflow-hidden py-2 mt-1 sm:mt-2 [mask-image:linear-gradient(to_right,transparent_0%,black_10%,black_90%,transparent_100%)]">
-                <div className="animate-standard-marquee-right gap-12 sm:gap-16 md:gap-20 flex items-center will-change-transform">
+                <div className="animate-standard-marquee-right gap-5 sm:gap-14 md:gap-20 flex items-center will-change-transform">
                   {[...clientLogosRow2, ...clientLogosRow2].map((client, idx) => (
                     <div
                       key={`${client.name}-${idx}`}
@@ -677,7 +772,7 @@ export default function HomePage() {
                       >
                         <div className="space-y-4">
                           <div className="inline-block rounded-full bg-amber-50 px-3.5 py-1 text-xs sm:text-sm font-bold text-amber-800">
-                            {prod.brandLabel} — {prod.tag}
+                            {prod.brandLabel} • {prod.tag}
                           </div>
 
                           <h3 className="font-black text-2xl sm:text-3xl lg:text-4xl text-neutral-950 leading-tight">
@@ -726,21 +821,13 @@ export default function HomePage() {
         <section
           id="how-it-works"
           data-dark="true"
-          className="relative overflow-hidden py-20 sm:py-32 bg-[#0E0E10] text-white border-b border-white/10"
+          className="relative overflow-hidden py-20 sm:py-32 bg-black text-white border-b border-white/10"
         >
-          {/* Ambient background: soft gold glow + faint grid */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-            <div className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/3 h-[520px] w-[820px] max-w-[140vw] rounded-full bg-[#F59E0B]/[0.10] blur-[120px]" />
-            <div className="absolute bottom-0 right-0 translate-x-1/3 translate-y-1/3 h-[380px] w-[380px] rounded-full bg-[#F59E0B]/[0.06] blur-[100px]" />
-            <div className="absolute inset-0 bg-executive-grid opacity-60 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]" />
-          </div>
-
           <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Heading */}
             <div className="text-center mb-14 sm:mb-20">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-4 py-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] text-[#FBBF24] mb-6">
-                <Sparkles className="w-3.5 h-3.5" />
-                <div>5 Simple Steps</div>
+              <div className="inline-flex items-center rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-5 py-2 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FBBF24] mb-6">
+                <div>The Partnership Journey</div>
               </div>
               <h2
                 style={{ color: "#FFFFFF" }}
@@ -750,56 +837,76 @@ export default function HomePage() {
               </h2>
               <p
                 style={{ color: "#FFFFFF" }}
-                className="mt-5 text-base sm:text-xl !text-white font-normal opacity-80"
+                className="mt-5 text-base sm:text-xl !text-white font-normal opacity-80 max-w-2xl mx-auto"
               >
-                Join. Refer. Earn. It&apos;s that simple!
+                You bring the relationships. We bring the solutions. Together, we create value.
               </p>
             </div>
 
             {/* Steps */}
             <div className="relative">
-              {/* Desktop connector line running through the step icons */}
-              <div
-                aria-hidden="true"
-                className="hidden lg:block absolute left-[10%] right-[10%] top-[60px] h-px bg-gradient-to-r from-transparent via-[#F59E0B]/50 to-transparent"
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 sm:gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {[
-                  { step: "01", title: "Register", desc: "Create your free affiliate account in seconds", Icon: Users },
-                  { step: "02", title: "Get Your Link", desc: "Receive unique tracking link & custom promo code", Icon: Zap },
-                  { step: "03", title: "Refer Business", desc: "Share with companies, executives & contacts", Icon: Briefcase },
-                  { step: "04", title: "Earn Commission", desc: "Earn lucrative cash commissions on every product purchase", Icon: DollarSign },
-                  { step: "05", title: "Withdraw", desc: "Instant automated Paystack bank transfers", Icon: ShieldCheck },
-                ].map(({ step, title, desc, Icon }, idx, arr) => (
+                  {
+                    step: "01",
+                    title: "Apply to Become a Partner",
+                    desc: "Tell us about your business, professional background, and the market opportunities you can access.",
+                    Icon: Users,
+                  },
+                  {
+                    step: "02",
+                    title: "Get Equipped",
+                    desc: "Receive onboarding, product knowledge, marketing materials, and partner platform access.",
+                    Icon: Zap,
+                  },
+                  {
+                    step: "03",
+                    title: "Identify Opportunities",
+                    desc: "Discover potential client requirements across Xtreme Cardz, Identifine, and Xtreme Cr8tivity.",
+                    Icon: Compass,
+                  },
+                  {
+                    step: "04",
+                    title: "Introduce Prospective Clients",
+                    desc: "Register and introduce prospective clients through your designated partner channel or unique tracking link, or click on the share icon to share directly to the client.",
+                    Icon: Briefcase,
+                  },
+                  {
+                    step: "05",
+                    title: "We Develop & Deliver",
+                    desc: "The relevant business handles consultation, proposals, pricing, production, and fulfilment.",
+                    Icon: ShieldCheck,
+                  },
+                  {
+                    step: "06",
+                    title: "Earn Your Commercial Reward",
+                    desc: "Receive your agreed partner reward when qualifying business is successfully completed.",
+                    Icon: DollarSign,
+                  },
+                ].map(({ step, title, desc, Icon }) => (
                   <div
                     key={step}
-                    className={`group relative flex flex-col items-center text-center rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.07] to-white/[0.02] backdrop-blur-sm px-6 pt-8 pb-8 transition-all duration-500 hover:-translate-y-2 hover:border-[#F59E0B]/60 hover:shadow-[0_20px_60px_-15px_rgba(245,158,11,0.35)] ${
-                      idx === arr.length - 1 ? "sm:col-span-2 lg:col-span-1" : ""
-                    }`}
+                    data-light-card="true"
+                    style={{ backgroundColor: "#FFFFFF", color: "#000000" }}
+                    className="group relative flex flex-col items-center text-center rounded-3xl border border-neutral-200 bg-white px-7 py-9 shadow-xl transition-all duration-500 hover:-translate-y-2 hover:border-[#F59E0B] hover:shadow-[0_20px_60px_-15px_rgba(245,158,11,0.35)]"
                   >
-                    {/* Large faint step numeral */}
-                    <div className="pointer-events-none absolute top-3 right-5 font-black text-5xl leading-none text-white/[0.06] group-hover:text-[#F59E0B]/20 transition-colors duration-500 select-none">
-                      {step}
-                    </div>
-
                     {/* Icon medallion */}
                     <div className="relative z-10 mb-6">
                       <div className="absolute inset-0 rounded-full bg-[#F59E0B]/30 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                      <div className="relative h-14 w-14 rounded-full bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#B45309] p-[1.5px] shadow-[0_8px_24px_-6px_rgba(245,158,11,0.6)]">
-                        <div className="h-full w-full rounded-full bg-[#141416] flex items-center justify-center text-[#FBBF24] group-hover:bg-transparent group-hover:text-[#0E0E10] transition-colors duration-500">
+                      <div className="relative h-14 w-14 rounded-full bg-gradient-to-br from-[#FBBF24] via-[#F59E0B] to-[#B45309] p-[1.5px] shadow-[0_8px_24px_-6px_rgba(245,158,11,0.5)]">
+                        <div className="h-full w-full rounded-full bg-black flex items-center justify-center text-[#FBBF24] group-hover:bg-transparent group-hover:text-black transition-colors duration-500">
                           <Icon className="w-6 h-6" strokeWidth={2} />
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-[11px] font-bold uppercase tracking-[0.25em] text-[#F59E0B] mb-2">
-                      Step {step}
+                    <div className="text-xs font-bold uppercase tracking-[0.22em] text-[#D97706] mb-2">
+                      Stage {step}
                     </div>
-                    <h3 style={{ color: "#FFFFFF" }} className="font-semibold text-lg sm:text-xl !text-white tracking-tight">
+                    <h3 style={{ color: "#000000" }} className="font-bold text-xl sm:text-2xl !text-black tracking-tight leading-snug">
                       {title}
                     </h3>
-                    <p style={{ color: "#FFFFFF" }} className="text-sm !text-white opacity-70 leading-relaxed mt-2.5 max-w-[240px]">
+                    <p style={{ color: "#4B5563" }} className="text-base sm:text-[17px] !text-neutral-600 leading-relaxed mt-3 max-w-[300px]">
                       {desc}
                     </p>
                   </div>
@@ -807,14 +914,27 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Trust strip */}
-            <div className="mt-14 sm:mt-16 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
-              {["100% free to join", "No hidden fees", "Real-time earnings tracking"].map((t) => (
-                <div key={t} className="flex items-center gap-2 text-white/80">
-                  <CheckCircle2 className="w-4 h-4 text-[#F59E0B]" />
-                  <div>{t}</div>
-                </div>
-              ))}
+            {/* Trust strip & Full How It Works CTA */}
+            <div className="mt-14 sm:mt-16 flex flex-col items-center gap-6">
+              <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
+                {[
+                  "Dedicated partner support",
+                  "Transparent commercial rewards",
+                  "3 complementary businesses",
+                ].map((t) => (
+                  <div key={t} className="flex items-center gap-2 text-white/80">
+                    <CheckCircle2 className="w-4 h-4 text-[#F59E0B]" />
+                    <div>{t}</div>
+                  </div>
+                ))}
+              </div>
+              <Link
+                href="/how-it-works"
+                className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/10 hover:bg-[#F59E0B] text-[#FBBF24] hover:text-black px-7 py-3.5 text-sm font-semibold transition"
+              >
+                <span>Explore How It Works in Full</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
         </section>
@@ -830,13 +950,13 @@ export default function HomePage() {
                   style={{ color: "#000000" }}
                   className="text-3xl sm:text-4xl md:text-5xl font-normal text-black tracking-tight leading-[1.05]"
                 >
-                  Ready to Start Earning?
+                  Your Network Has Value. Let&apos;s Create More of It.
                 </h2>
                 <p
                   style={{ color: "#4B5563" }}
                   className="text-sm sm:text-base text-neutral-600 font-normal"
                 >
-                  Join the Identifine &amp; Xtreme Cardz Affiliate Programme today!
+                  Join the Identifine Partner Network across Xtreme Cardz, Identifine &amp; Xtreme Cr8tivity.
                 </p>
               </div>
 
@@ -845,7 +965,7 @@ export default function HomePage() {
                 style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
                 className="w-full sm:w-auto justify-center shrink-0 inline-flex items-center gap-2 rounded-full bg-black hover:bg-neutral-800 text-white border border-neutral-800 px-8 sm:px-9 py-4 text-sm font-bold shadow-xl transition hover:scale-105"
               >
-                <span>Become an Affiliate</span>
+                <span>Become a Partner</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>

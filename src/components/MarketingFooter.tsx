@@ -135,7 +135,7 @@ export function MarketingFooter() {
               </li>
               <li>
                 <Link href="/products/cr8" style={{ color: "#FFFFFF" }} className="!text-white hover:text-amber-400 transition">
-                  CR8 2025–2026 Works
+                  CR8 2025 / 2026 Works
                 </Link>
               </li>
               <li>
@@ -165,7 +165,7 @@ export function MarketingFooter() {
         {/* Bottom Sub-bar */}
         <div style={{ color: "#FFFFFF" }} className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 !text-white text-[11px]">
           <div style={{ color: "#FFFFFF" }} className="!text-white">
-            &copy; {new Date().getFullYear()} Identifine &amp; Xtreme Cardz Partner Network. All rights reserved.
+            &copy; {new Date().getFullYear()} Identifine, Xtreme Cardz &amp; Xtreme Cr8tivity Partner Network. All rights reserved.
           </div>
           <div className="flex items-center gap-6">
             <Link href="/faq" style={{ color: "#FFFFFF" }} className="!text-white hover:underline transition">
@@ -175,7 +175,7 @@ export function MarketingFooter() {
               Terms of Service
             </Link>
             <Link href="/portal?tab=register" style={{ color: "#FFFFFF" }} className="!text-white hover:text-[#F59E0B] font-bold transition">
-              Become an Affiliate &rarr;
+              Become a Partner &rarr;
             </Link>
           </div>
         </div>
