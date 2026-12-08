@@ -152,7 +152,47 @@ export default function AffiliateDashboardPage() {
   const [bankName, setBankName] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [accountName, setAccountName] = useState("");
-  const [withdrawAmount, setWithdrawAmount] = useState<number>(50000);
+  const [verifyingBank, setVerifyingBank] = useState(false);
+  const [bankVerifyMsg, setBankVerifyMsg] = useState("");
+  const [bankVerifyOk, setBankVerifyOk] = useState<boolean | null>(null);
+  const [withdrawAmount, setWithdrawAmount] = useState<number>(20000);
+
+  const handleVerifyBankAccount = async () => {
+    setBankVerifyMsg("");
+    setBankVerifyOk(null);
+    const digits = accountNumber.replace(/\D/g, "");
+    if (!bankName || digits.length !== 10) {
+      setBankVerifyOk(false);
+      setBankVerifyMsg("Select your bank and enter a valid 10-digit account number first.");
+      return;
+    }
+    setVerifyingBank(true);
+    try {
+      const res = await fetch("/api/verify-bank", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bankName, accountNumber: digits }),
+      });
+      const json = await res.json();
+      if (res.ok && json.verified) {
+        setBankVerifyOk(true);
+        if (json.accountName) {
+          setAccountName(json.accountName);
+          setBankVerifyMsg(`Verified: ${json.accountName}`);
+        } else {
+          setBankVerifyMsg(json.message || "Valid 10-digit NUBAN format verified.");
+        }
+      } else {
+        setBankVerifyOk(false);
+        setBankVerifyMsg(json.error || "Could not verify account number.");
+      }
+    } catch {
+      setBankVerifyOk(false);
+      setBankVerifyMsg("Network error verifying bank account.");
+    } finally {
+      setVerifyingBank(false);
+    }
+  };
 
   const loadDashboard = async () => {
     const activeId =
@@ -1565,15 +1605,40 @@ export default function AffiliateDashboardPage() {
                     </option>
                   ))}
                 </select>
-                <input
-                  type="text"
-                  required
-                  maxLength={10}
-                  placeholder="10-Digit Account Number"
-                  value={accountNumber}
-                  onChange={(e) => setAccountNumber(e.target.value)}
-                  className="w-full rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    maxLength={10}
+                    placeholder="10-Digit Account Number"
+                    value={accountNumber}
+                    onChange={(e) => {
+                      setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 10));
+                      setBankVerifyOk(null);
+                      setBankVerifyMsg("");
+                    }}
+                    className="flex-1 rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-mono font-bold text-neutral-900 placeholder-neutral-400 focus:border-neutral-900 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleVerifyBankAccount}
+                    disabled={verifyingBank || !bankName || accountNumber.length !== 10}
+                    className="shrink-0 rounded-xl bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-50 px-3.5 py-3 text-xs font-extrabold text-black transition cursor-pointer"
+                  >
+                    {verifyingBank ? "Checking..." : "Verify"}
+                  </button>
+                </div>
+                {bankVerifyMsg && (
+                  <div
+                    className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                      bankVerifyOk
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : "bg-red-50 text-red-700 border border-red-200"
+                    }`}
+                  >
+                    {bankVerifyMsg}
+                  </div>
+                )}
                 <input
                   type="text"
                   required

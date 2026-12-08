@@ -20,6 +20,11 @@ import {
   getClientIp,
   checkRateLimit,
 } from "@/lib/security";
+import {
+  sendPartnerWelcomeEmail,
+  sendCommissionCreditedEmail,
+  sendPayoutCompletedEmail,
+} from "@/lib/email";
 
 export async function GET(req: NextRequest) {
   const db = await getDb();
@@ -210,6 +215,14 @@ export async function POST(req: NextRequest) {
 
       db.users.push(newUser);
       await saveDb(db);
+
+      // Fire-and-forget welcome email (activates automatically when RESEND_API_KEY is set)
+      sendPartnerWelcomeEmail({
+        to: newUser.email,
+        name: newUser.name,
+        referralCode: newUser.referralCode,
+        pendingApproval: Boolean(db.settings.requirePartnerApproval),
+      }).catch(() => {});
 
       const res = NextResponse.json({
         user: sanitizeUser(newUser),
@@ -702,6 +715,18 @@ export async function POST(req: NextRequest) {
       referral.updatedAt = new Date().toISOString();
       await saveDb(db);
 
+      const partnerUser = db.users.find((u) => u.id === referral.affiliateId);
+      if (partnerUser?.email && commissionForThisPayment > 0) {
+        sendCommissionCreditedEmail({
+          to: partnerUser.email,
+          name: partnerUser.name,
+          businessName: referral.businessName,
+          commissionAmount: commissionForThisPayment,
+          currencySymbol: db.settings.currencySymbol,
+          invoiceNumber: referral.invoiceNumber,
+        }).catch(() => {});
+      }
+
       return NextResponse.json({
         referral,
         affiliateSummary: getAffiliateWalletSummary(db, referral.affiliateId),
@@ -793,11 +818,32 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // Prevent accidental double-payout or re-processing
+      if (withdrawal.status !== "PENDING") {
+        return NextResponse.json(
+          { error: `This withdrawal (${withdrawal.reference}) has already been processed as ${withdrawal.status}.` },
+          { status: 409 }
+        );
+      }
+
       withdrawal.status = status === "REJECTED" ? "REJECTED" : "APPROVED_PAID";
-      withdrawal.adminNote = adminNote || (status === "REJECTED" ? "Rejected by Admin" : "Transferred to Affiliate Bank Account");
+      withdrawal.adminNote = adminNote || (status === "REJECTED" ? "Rejected by Admin" : "Transferred to Partner Bank Account");
       withdrawal.processedAt = new Date().toISOString();
 
       await saveDb(db);
+
+      if (withdrawal.status === "APPROVED_PAID" && withdrawal.affiliateEmail) {
+        sendPayoutCompletedEmail({
+          to: withdrawal.affiliateEmail,
+          name: withdrawal.affiliateName,
+          amount: withdrawal.amount,
+          currencySymbol: db.settings.currencySymbol,
+          bankName: withdrawal.bankName,
+          accountNumber: withdrawal.accountNumber,
+          reference: withdrawal.reference,
+        }).catch(() => {});
+      }
+
       return NextResponse.json({ withdrawal });
     }
 

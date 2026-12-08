@@ -1,4 +1,4 @@
-import { Pool } from "pg";
+import { neon } from "@neondatabase/serverless";
 import type {
   DatabaseSchema,
   PlatformSettings,
@@ -10,7 +10,7 @@ import { hashPassword, isPasswordHashed } from "@/lib/security";
 
 declare global {
   // eslint-disable-next-line no-var
-  var __identifinePgPool: Pool | undefined;
+  var __identifineNeonSql: ReturnType<typeof neon> | undefined;
   // eslint-disable-next-line no-var
   var __identifineSchemaReady: Promise<void> | undefined;
 }
@@ -19,121 +19,111 @@ export function isPostgresConfigured(): boolean {
   return Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0);
 }
 
-export function getPool(): Pool {
-  if (!global.__identifinePgPool) {
+function getSql() {
+  if (!global.__identifineNeonSql) {
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) {
       throw new Error("DATABASE_URL environment variable is not set.");
     }
-    global.__identifinePgPool = new Pool({
-      connectionString,
-      ssl: { rejectUnauthorized: false },
-      max: 10,
-      idleTimeoutMillis: 30000,
-      connectionTimeoutMillis: 15000,
-    });
+    global.__identifineNeonSql = neon(connectionString);
   }
-  return global.__identifinePgPool;
+  return global.__identifineNeonSql;
 }
 
-const SCHEMA_SQL = `
-CREATE TABLE IF NOT EXISTS platform_settings (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  company_name TEXT NOT NULL,
-  company_tagline TEXT NOT NULL,
-  company_whatsapp TEXT NOT NULL,
-  company_email TEXT NOT NULL,
-  company_bank_name TEXT NOT NULL,
-  company_account_number TEXT NOT NULL,
-  company_account_name TEXT NOT NULL,
-  default_commission_rate DOUBLE PRECISION NOT NULL DEFAULT 7.5,
-  min_withdrawal_amount DOUBLE PRECISION NOT NULL DEFAULT 20000,
-  require_partner_approval BOOLEAN NOT NULL DEFAULT FALSE,
-  currency_symbol TEXT NOT NULL DEFAULT '₦',
-  currency_code TEXT NOT NULL DEFAULT 'NGN',
-  service_packages JSONB NOT NULL DEFAULT '[]'::jsonb,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS users (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  email TEXT NOT NULL UNIQUE,
-  phone TEXT NOT NULL DEFAULT '',
-  password TEXT NOT NULL,
-  role TEXT NOT NULL DEFAULT 'AFFILIATE',
-  referral_code TEXT NOT NULL UNIQUE,
-  commission_rate DOUBLE PRECISION NOT NULL DEFAULT 7.5,
-  partner_tier TEXT DEFAULT 'REFERRAL',
-  approval_status TEXT DEFAULT 'APPROVED',
-  profession TEXT DEFAULT '',
-  organization TEXT DEFAULT '',
-  location TEXT DEFAULT '',
-  partner_type TEXT DEFAULT '',
-  business_interests JSONB NOT NULL DEFAULT '[]'::jsonb,
-  network_description TEXT DEFAULT '',
-  bank_name TEXT NOT NULL DEFAULT '',
-  account_number TEXT NOT NULL DEFAULT '',
-  account_name TEXT NOT NULL DEFAULT '',
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS referrals (
-  id TEXT PRIMARY KEY,
-  affiliate_id TEXT REFERENCES users(id) ON DELETE SET NULL,
-  affiliate_name TEXT NOT NULL DEFAULT '',
-  affiliate_code TEXT NOT NULL DEFAULT '',
-  business_name TEXT NOT NULL DEFAULT '',
-  contact_name TEXT NOT NULL DEFAULT '',
-  contact_email TEXT NOT NULL DEFAULT '',
-  contact_phone TEXT NOT NULL DEFAULT '',
-  service_interested TEXT NOT NULL DEFAULT '',
-  notes TEXT NOT NULL DEFAULT '',
-  source TEXT NOT NULL DEFAULT 'REFERRAL_LINK',
-  status TEXT NOT NULL DEFAULT 'WHATSAPP_INQUIRY',
-  invoice_number TEXT,
-  invoice_date TEXT,
-  invoice_due_date TEXT,
-  invoice_items JSONB NOT NULL DEFAULT '[]'::jsonb,
-  invoice_total DOUBLE PRECISION NOT NULL DEFAULT 0,
-  amount_paid DOUBLE PRECISION NOT NULL DEFAULT 0,
-  applied_commission_rate DOUBLE PRECISION,
-  product_category TEXT,
-  expected_commission DOUBLE PRECISION NOT NULL DEFAULT 0,
-  earned_commission DOUBLE PRECISION NOT NULL DEFAULT 0,
-  payments JSONB NOT NULL DEFAULT '[]'::jsonb,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS withdrawals (
-  id TEXT PRIMARY KEY,
-  affiliate_id TEXT REFERENCES users(id) ON DELETE SET NULL,
-  affiliate_name TEXT NOT NULL DEFAULT '',
-  affiliate_email TEXT NOT NULL DEFAULT '',
-  amount DOUBLE PRECISION NOT NULL DEFAULT 0,
-  bank_name TEXT NOT NULL DEFAULT '',
-  account_number TEXT NOT NULL DEFAULT '',
-  account_name TEXT NOT NULL DEFAULT '',
-  status TEXT NOT NULL DEFAULT 'PENDING',
-  reference TEXT NOT NULL DEFAULT '',
-  admin_note TEXT,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  processed_at TIMESTAMPTZ
-);
-
-CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email));
-CREATE INDEX IF NOT EXISTS idx_users_referral_code_lower ON users (LOWER(referral_code));
-CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id ON referrals (affiliate_id);
-CREATE INDEX IF NOT EXISTS idx_referrals_invoice_number ON referrals (LOWER(invoice_number));
-CREATE INDEX IF NOT EXISTS idx_withdrawals_affiliate_id ON withdrawals (affiliate_id);
-`;
+const SCHEMA_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS platform_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    company_name TEXT NOT NULL,
+    company_tagline TEXT NOT NULL,
+    company_whatsapp TEXT NOT NULL,
+    company_email TEXT NOT NULL,
+    company_bank_name TEXT NOT NULL,
+    company_account_number TEXT NOT NULL,
+    company_account_name TEXT NOT NULL,
+    default_commission_rate DOUBLE PRECISION NOT NULL DEFAULT 7.5,
+    min_withdrawal_amount DOUBLE PRECISION NOT NULL DEFAULT 20000,
+    require_partner_approval BOOLEAN NOT NULL DEFAULT FALSE,
+    currency_symbol TEXT NOT NULL DEFAULT '₦',
+    currency_code TEXT NOT NULL DEFAULT 'NGN',
+    service_packages JSONB NOT NULL DEFAULT '[]'::jsonb,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    email TEXT NOT NULL UNIQUE,
+    phone TEXT NOT NULL DEFAULT '',
+    password TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'AFFILIATE',
+    referral_code TEXT NOT NULL UNIQUE,
+    commission_rate DOUBLE PRECISION NOT NULL DEFAULT 7.5,
+    partner_tier TEXT DEFAULT 'REFERRAL',
+    approval_status TEXT DEFAULT 'APPROVED',
+    profession TEXT DEFAULT '',
+    organization TEXT DEFAULT '',
+    location TEXT DEFAULT '',
+    partner_type TEXT DEFAULT '',
+    business_interests JSONB NOT NULL DEFAULT '[]'::jsonb,
+    network_description TEXT DEFAULT '',
+    bank_name TEXT NOT NULL DEFAULT '',
+    account_number TEXT NOT NULL DEFAULT '',
+    account_name TEXT NOT NULL DEFAULT '',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS referrals (
+    id TEXT PRIMARY KEY,
+    affiliate_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    affiliate_name TEXT NOT NULL DEFAULT '',
+    affiliate_code TEXT NOT NULL DEFAULT '',
+    business_name TEXT NOT NULL DEFAULT '',
+    contact_name TEXT NOT NULL DEFAULT '',
+    contact_email TEXT NOT NULL DEFAULT '',
+    contact_phone TEXT NOT NULL DEFAULT '',
+    service_interested TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'REFERRAL_LINK',
+    status TEXT NOT NULL DEFAULT 'WHATSAPP_INQUIRY',
+    invoice_number TEXT,
+    invoice_date TEXT,
+    invoice_due_date TEXT,
+    invoice_items JSONB NOT NULL DEFAULT '[]'::jsonb,
+    invoice_total DOUBLE PRECISION NOT NULL DEFAULT 0,
+    amount_paid DOUBLE PRECISION NOT NULL DEFAULT 0,
+    applied_commission_rate DOUBLE PRECISION,
+    product_category TEXT,
+    expected_commission DOUBLE PRECISION NOT NULL DEFAULT 0,
+    earned_commission DOUBLE PRECISION NOT NULL DEFAULT 0,
+    payments JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE TABLE IF NOT EXISTS withdrawals (
+    id TEXT PRIMARY KEY,
+    affiliate_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+    affiliate_name TEXT NOT NULL DEFAULT '',
+    affiliate_email TEXT NOT NULL DEFAULT '',
+    amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+    bank_name TEXT NOT NULL DEFAULT '',
+    account_number TEXT NOT NULL DEFAULT '',
+    account_name TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'PENDING',
+    reference TEXT NOT NULL DEFAULT '',
+    admin_note TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    processed_at TIMESTAMPTZ
+  )`,
+  `CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))`,
+  `CREATE INDEX IF NOT EXISTS idx_users_referral_code_lower ON users (LOWER(referral_code))`,
+  `CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id ON referrals (affiliate_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_referrals_invoice_number ON referrals (LOWER(invoice_number))`,
+  `CREATE INDEX IF NOT EXISTS idx_withdrawals_affiliate_id ON withdrawals (affiliate_id)`,
+];
 
 export async function ensureSchema(): Promise<void> {
   if (!global.__identifineSchemaReady) {
     global.__identifineSchemaReady = (async () => {
-      const pool = getPool();
-      await pool.query(SCHEMA_SQL);
+      const sql = getSql();
+      await sql.transaction(SCHEMA_STATEMENTS.map((stmt) => sql.query(stmt)));
     })().catch((err) => {
       global.__identifineSchemaReady = undefined;
       throw err;
@@ -256,17 +246,18 @@ export async function loadDbFromPostgres(
   initialDb: DatabaseSchema
 ): Promise<DatabaseSchema> {
   await ensureSchema();
-  const pool = getPool();
+  const sql = getSql();
 
-  const [settingsRes, usersRes, referralsRes, withdrawalsRes] = await Promise.all([
-    pool.query("SELECT * FROM platform_settings WHERE id = 1"),
-    pool.query("SELECT * FROM users ORDER BY created_at ASC"),
-    pool.query("SELECT * FROM referrals ORDER BY created_at DESC"),
-    pool.query("SELECT * FROM withdrawals ORDER BY created_at DESC"),
-  ]);
+  const [settingsRows, usersRows, referralsRows, withdrawalsRows] =
+    (await sql.transaction([
+      sql.query("SELECT * FROM platform_settings WHERE id = 1"),
+      sql.query("SELECT * FROM users ORDER BY created_at ASC"),
+      sql.query("SELECT * FROM referrals ORDER BY created_at DESC"),
+      sql.query("SELECT * FROM withdrawals ORDER BY created_at DESC"),
+    ])) as [any[], any[], any[], any[]];
 
   // Seed fresh database once if platform_settings is empty
-  if (settingsRes.rows.length === 0) {
+  if (settingsRows.length === 0) {
     const seeded: DatabaseSchema = {
       ...initialDb,
       users: initialDb.users.map((u) => ({
@@ -279,24 +270,22 @@ export async function loadDbFromPostgres(
   }
 
   return {
-    settings: mapRowToSettings(settingsRes.rows[0]),
-    users: usersRes.rows.map(mapRowToUser),
-    referrals: referralsRes.rows.map(mapRowToReferral),
-    withdrawals: withdrawalsRes.rows.map(mapRowToWithdrawal),
+    settings: mapRowToSettings(settingsRows[0]),
+    users: usersRows.map(mapRowToUser),
+    referrals: referralsRows.map(mapRowToReferral),
+    withdrawals: withdrawalsRows.map(mapRowToWithdrawal),
   };
 }
 
 export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
   await ensureSchema();
-  const pool = getPool();
-  const client = await pool.connect();
+  const sql = getSql();
+  const queries: ReturnType<typeof sql.query>[] = [];
 
-  try {
-    await client.query("BEGIN");
-
-    // 1. Upsert platform_settings
-    const s = data.settings;
-    await client.query(
+  // 1. Upsert platform_settings
+  const s = data.settings;
+  queries.push(
+    sql.query(
       `INSERT INTO platform_settings (
         id, company_name, company_tagline, company_whatsapp, company_email,
         company_bank_name, company_account_number, company_account_name,
@@ -335,12 +324,14 @@ export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
         s.currencyCode,
         JSON.stringify(s.servicePackages || []),
       ]
-    );
+    )
+  );
 
-    // 2. Upsert users and prune deleted users
-    const userIds = data.users.map((u) => u.id);
-    for (const u of data.users) {
-      await client.query(
+  // 2. Upsert users
+  const userIds = data.users.map((u) => u.id);
+  for (const u of data.users) {
+    queries.push(
+      sql.query(
         `INSERT INTO users (
           id, name, email, phone, password, role, referral_code, commission_rate,
           partner_tier, approval_status, profession, organization, location,
@@ -393,14 +384,16 @@ export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
           u.accountName || "",
           u.createdAt || new Date().toISOString(),
         ]
-      );
-    }
+      )
+    );
+  }
 
-    // 3. Upsert referrals
-    const referralIds = data.referrals.map((r) => r.id);
-    for (const r of data.referrals) {
-      const validAffiliateId = userIds.includes(r.affiliateId) ? r.affiliateId : null;
-      await client.query(
+  // 3. Upsert referrals
+  const referralIds = data.referrals.map((r) => r.id);
+  for (const r of data.referrals) {
+    const validAffiliateId = userIds.includes(r.affiliateId) ? r.affiliateId : null;
+    queries.push(
+      sql.query(
         `INSERT INTO referrals (
           id, affiliate_id, affiliate_name, affiliate_code,
           business_name, contact_name, contact_email, contact_phone,
@@ -467,14 +460,16 @@ export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
           r.createdAt || new Date().toISOString(),
           r.updatedAt || new Date().toISOString(),
         ]
-      );
-    }
+      )
+    );
+  }
 
-    // 4. Upsert withdrawals
-    const withdrawalIds = data.withdrawals.map((w) => w.id);
-    for (const w of data.withdrawals) {
-      const validAffiliateId = userIds.includes(w.affiliateId) ? w.affiliateId : null;
-      await client.query(
+  // 4. Upsert withdrawals
+  const withdrawalIds = data.withdrawals.map((w) => w.id);
+  for (const w of data.withdrawals) {
+    const validAffiliateId = userIds.includes(w.affiliateId) ? w.affiliateId : null;
+    queries.push(
+      sql.query(
         `INSERT INTO withdrawals (
           id, affiliate_id, affiliate_name, affiliate_email,
           amount, bank_name, account_number, account_name,
@@ -511,33 +506,35 @@ export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
           w.createdAt || new Date().toISOString(),
           w.processedAt || null,
         ]
-      );
-    }
-
-    // 5. Prune deleted rows (e.g., DELETE_PARTNER or RESET_DEMO)
-    if (withdrawalIds.length > 0) {
-      await client.query("DELETE FROM withdrawals WHERE NOT (id = ANY($1::text[]))", [withdrawalIds]);
-    } else {
-      await client.query("DELETE FROM withdrawals");
-    }
-
-    if (referralIds.length > 0) {
-      await client.query("DELETE FROM referrals WHERE NOT (id = ANY($1::text[]))", [referralIds]);
-    } else {
-      await client.query("DELETE FROM referrals");
-    }
-
-    if (userIds.length > 0) {
-      await client.query("DELETE FROM users WHERE NOT (id = ANY($1::text[]))", [userIds]);
-    } else {
-      await client.query("DELETE FROM users");
-    }
-
-    await client.query("COMMIT");
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
+      )
+    );
   }
+
+  // 5. Prune deleted rows
+  if (withdrawalIds.length > 0) {
+    queries.push(
+      sql.query("DELETE FROM withdrawals WHERE NOT (id = ANY($1::text[]))", [withdrawalIds])
+    );
+  } else {
+    queries.push(sql.query("DELETE FROM withdrawals"));
+  }
+
+  if (referralIds.length > 0) {
+    queries.push(
+      sql.query("DELETE FROM referrals WHERE NOT (id = ANY($1::text[]))", [referralIds])
+    );
+  } else {
+    queries.push(sql.query("DELETE FROM referrals"));
+  }
+
+  if (userIds.length > 0) {
+    queries.push(
+      sql.query("DELETE FROM users WHERE NOT (id = ANY($1::text[]))", [userIds])
+    );
+  } else {
+    queries.push(sql.query("DELETE FROM users"));
+  }
+
+  // Execute everything in a single atomic HTTPS transaction over port 443!
+  await sql.transaction(queries);
 }
