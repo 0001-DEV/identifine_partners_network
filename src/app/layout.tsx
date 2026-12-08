@@ -34,6 +34,9 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  verification: {
+    google: "rbLe5y0gAZQRRCgY76xk3U2xEahHX5LA6sSJmqrETnc",
+  },
   robots: {
     index: true,
     follow: true,
