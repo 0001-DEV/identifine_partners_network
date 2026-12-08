@@ -98,11 +98,24 @@ const lightCard3D: React.CSSProperties = {
     "0 14px 28px -10px rgba(15, 23, 42, 0.14), -6px -6px 16px rgba(255, 255, 255, 0.92), inset 0 2px 3px rgba(255, 255, 255, 0.95)",
 };
 
+const modalCardStyle: React.CSSProperties = {
+  background: "#F9FAFC",
+  border: "1px solid rgba(75, 85, 99, 0.18)",
+  boxShadow: "0 8px 24px rgba(15, 23, 42, 0.14)",
+};
+
 export default function AffiliateDashboardPage() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    try {
+      await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "LOGOUT" }),
+      });
+    } catch {}
     localStorage.removeItem("xtrem_user_id");
     localStorage.removeItem("xtrem_user_name");
     localStorage.removeItem("xtrem_user_role");
@@ -150,7 +163,7 @@ export default function AffiliateDashboardPage() {
 
     try {
       const res = await fetch(`/api/platform?userId=${activeId}`);
-      if (res.status === 404) {
+      if (res.status === 401 || res.status === 403 || res.status === 404) {
         localStorage.removeItem("xtrem_user_id");
         localStorage.removeItem("xtrem_user_name");
         localStorage.removeItem("xtrem_user_role");
@@ -1183,7 +1196,7 @@ export default function AffiliateDashboardPage() {
                           alt={item.title}
                           onError={(e) => {
                             (e.currentTarget as HTMLImageElement).src =
-                              "/images/partners/black-corporate-executives.jpg";
+                              "/images/partners/black-corporate-executives.webp";
                           }}
                           className="h-full w-full object-cover"
                         />
@@ -1473,9 +1486,9 @@ export default function AffiliateDashboardPage() {
 
       {/* MODAL 3: BANK DETAILS */}
       {showBankModal && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm p-0 sm:p-4">
           <div
-            style={lightCard3D}
+            style={modalCardStyle}
             className="w-full sm:max-w-md rounded-t-[30px] sm:rounded-3xl p-5 sm:p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] max-h-[92dvh] overflow-y-auto text-neutral-900"
           >
             <div className="flex items-center justify-between mb-4">
@@ -1600,9 +1613,9 @@ export default function AffiliateDashboardPage() {
           ONE-TIME WELCOME MODAL: PROMPT NEW PARTNER TO ADD BANK DETAILS
          ===================================================================== */}
       {showWelcomeBankModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
           <div
-            style={lightCard3D}
+            style={modalCardStyle}
             className="w-full max-w-md rounded-[28px] p-6 sm:p-7 space-y-5 text-center"
           >
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F59E0B]/20 text-[#D97706]">

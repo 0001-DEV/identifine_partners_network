@@ -219,8 +219,14 @@ export function MarketingNav() {
     }
   };
 
-  const handleProductScroll = (e: React.MouseEvent) => {
+  const handleProductScroll = (
+    e: React.MouseEvent,
+    brand?: "all" | "identifine" | "xtremecardz" | "cr8"
+  ) => {
     if (pathname === "/") {
+      if (brand) {
+        window.dispatchEvent(new CustomEvent("xtrem-select-brand", { detail: brand }));
+      }
       const el = document.getElementById("products");
       if (el) {
         e.preventDefault();
@@ -342,34 +348,51 @@ export function MarketingNav() {
                         {/* 3-Column Grid */}
                         <div className="grid grid-cols-3 divide-x divide-neutral-100 p-8 sm:p-9 md:p-10 gap-8 md:gap-10">
                           {/* Column 1: IDENTIFINE */}
-                          <div className="space-y-4">
-                            <div className="pb-3 border-b border-neutral-100">
-                              <h4 className="font-black text-base uppercase tracking-wider text-black">
-                                IDENTIFINE
-                              </h4>
+                          <div className="space-y-4 flex flex-col justify-between">
+                            <div className="space-y-4">
+                              <div className="pb-3 border-b border-neutral-100">
+                                <Link
+                                  href="/?brand=identifine#products"
+                                  onClick={(e) => handleProductScroll(e, "identifine")}
+                                  className="font-black text-base uppercase tracking-wider text-black hover:text-[#F59E0B] transition-colors"
+                                >
+                                  IDENTIFINE
+                                </Link>
+                              </div>
+                              <p className="text-xs text-neutral-500 font-medium leading-relaxed">
+                                Digital identity architecture, encrypted credentials & enterprise verification systems.
+                              </p>
+                              <ul className="space-y-2.5">
+                                {identifineServices.map((item, idx) => (
+                                  <li key={idx}>
+                                    <Link
+                                      href="/?brand=identifine#products"
+                                      onClick={(e) => handleProductScroll(e, "identifine")}
+                                      className="group/item block rounded-xl p-2.5 -mx-2.5 hover:bg-neutral-50 transition-colors"
+                                    >
+                                      <div className="text-xs font-bold text-black group-hover/item:text-[#F59E0B] transition-colors flex items-center justify-between">
+                                        <span>{item.title}</span>
+                                        <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover/item:opacity-100 -translate-x-1 group-hover/item:translate-x-0 transition-all text-[#F59E0B]" />
+                                      </div>
+                                      <div className="text-[11px] text-neutral-500 leading-snug mt-1">
+                                        {item.desc}
+                                      </div>
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                            <p className="text-xs text-neutral-500 font-medium leading-relaxed">
-                              Digital identity architecture, encrypted credentials & enterprise verification systems.
-                            </p>
-                            <ul className="space-y-2.5">
-                              {identifineServices.map((item, idx) => (
-                                <li key={idx}>
-                                  <Link
-                                    href="/#products"
-                                    onClick={handleProductScroll}
-                                    className="group/item block rounded-xl p-2.5 -mx-2.5 hover:bg-neutral-50 transition-colors"
-                                  >
-                                    <div className="text-xs font-bold text-black group-hover/item:text-[#F59E0B] transition-colors flex items-center justify-between">
-                                      <span>{item.title}</span>
-                                      <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover/item:opacity-100 -translate-x-1 group-hover/item:translate-x-0 transition-all text-[#F59E0B]" />
-                                    </div>
-                                    <div className="text-[11px] text-neutral-500 leading-snug mt-1">
-                                      {item.desc}
-                                    </div>
-                                  </Link>
-                                </li>
-                              ))}
-                            </ul>
+
+                            <div className="pt-3 border-t border-neutral-100">
+                              <Link
+                                href="/?brand=identifine#products"
+                                onClick={(e) => handleProductScroll(e, "identifine")}
+                                className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:text-[#F59E0B] transition-colors"
+                              >
+                                <span>Open Identifine Services</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </Link>
+                            </div>
                           </div>
 
                           {/* Column 2: XTREME CARDZ */}
@@ -414,7 +437,7 @@ export function MarketingNav() {
                                 onClick={() => setProductsDropdownOpen(false)}
                                 className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black hover:text-[#F59E0B] transition-colors"
                               >
-                                <span>Open Xtreme Cardz Product Manual</span>
+                                <span>Open Xtreme Cardz Products</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
                               </Link>
                             </div>
@@ -616,16 +639,24 @@ export function MarketingNav() {
                       <div className="pl-3 pr-1 py-2 space-y-4 border-l-2 border-neutral-200 ml-3">
                         {/* Identifine */}
                         <div>
-                          <h5 className="font-black text-xs uppercase tracking-wider text-black">
-                            IDENTIFINE
-                          </h5>
+                          <Link
+                            href="/?brand=identifine#products"
+                            onClick={(e) => {
+                              handleProductScroll(e, "identifine");
+                              setMobileMenuOpen(false);
+                            }}
+                            className="font-black text-xs uppercase tracking-wider text-black hover:text-[#F59E0B] inline-flex items-center gap-1"
+                          >
+                            <span>IDENTIFINE</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </Link>
                           <ul className="mt-1.5 space-y-1">
                             {identifineServices.map((item, idx) => (
                               <li key={idx}>
                                 <Link
-                                  href="/#products"
+                                  href="/?brand=identifine#products"
                                   onClick={(e) => {
-                                    handleProductScroll(e);
+                                    handleProductScroll(e, "identifine");
                                     setMobileMenuOpen(false);
                                   }}
                                   className="text-xs text-neutral-600 hover:text-black block py-0.5"
@@ -634,6 +665,19 @@ export function MarketingNav() {
                                 </Link>
                               </li>
                             ))}
+                            <li className="pt-1">
+                              <Link
+                                href="/?brand=identifine#products"
+                                onClick={(e) => {
+                                  handleProductScroll(e, "identifine");
+                                  setMobileMenuOpen(false);
+                                }}
+                                className="inline-flex items-center gap-1 text-xs font-extrabold text-black hover:text-[#F59E0B]"
+                              >
+                                <span>Open Identifine Services</span>
+                                <ArrowRight className="w-3 h-3" />
+                              </Link>
+                            </li>
                           </ul>
                         </div>
 

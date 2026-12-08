@@ -9,13 +9,38 @@ import {
   Withdrawal,
   InvoiceItem,
 } from "@/lib/db";
+import {
+  hashPassword,
+  isPasswordHashed,
+  verifyPassword,
+  getSessionFromRequest,
+  attachSessionCookie,
+  clearSessionCookie,
+  sanitizeUser,
+  getClientIp,
+  checkRateLimit,
+} from "@/lib/security";
 
 export async function GET(req: NextRequest) {
-  const db = getDb();
+  const db = await getDb();
   const { searchParams } = new URL(req.url);
   const userId = searchParams.get("userId");
   const referralCode = searchParams.get("referralCode");
   const invoiceNumber = searchParams.get("invoiceNumber");
+  const session = getSessionFromRequest(req);
+
+  const publicSettings = {
+    defaultCommissionRate: db.settings.defaultCommissionRate,
+    minWithdrawalAmount: db.settings.minWithdrawalAmount,
+    currencySymbol: db.settings.currencySymbol,
+    currencyCode: db.settings.currencyCode,
+    companyWhatsapp: db.settings.companyWhatsapp,
+    companyEmail: db.settings.companyEmail,
+    companyBankName: db.settings.companyBankName,
+    companyAccountNumber: db.settings.companyAccountNumber,
+    companyAccountName: db.settings.companyAccountName,
+    requirePartnerApproval: db.settings.requirePartnerApproval,
+  };
 
   if (invoiceNumber) {
     const referral = db.referrals.find(
@@ -23,7 +48,7 @@ export async function GET(req: NextRequest) {
     );
     return NextResponse.json({
       referral: referral || null,
-      settings: db.settings,
+      settings: publicSettings,
     });
   }
 
@@ -39,11 +64,23 @@ export async function GET(req: NextRequest) {
             referralCode: affiliate.referralCode,
           }
         : null,
-      settings: db.settings,
+      settings: publicSettings,
     });
   }
 
   if (userId) {
+    if (!session) {
+      return NextResponse.json(
+        { error: "Authentication required. Please sign in." },
+        { status: 401 }
+      );
+    }
+    if (session.role !== "ADMIN" && session.userId !== userId) {
+      return NextResponse.json(
+        { error: "Forbidden. You can only access your own partner account." },
+        { status: 403 }
+      );
+    }
     const user = db.users.find((u) => u.id === userId);
     if (!user) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
@@ -52,25 +89,38 @@ export async function GET(req: NextRequest) {
     const referrals = db.referrals.filter((r) => r.affiliateId === user.id);
     const withdrawals = db.withdrawals.filter((w) => w.affiliateId === user.id);
     return NextResponse.json({
-      user,
+      user: sanitizeUser(user),
       summary,
       referrals,
       withdrawals,
-      settings: db.settings,
+      settings: publicSettings,
     });
   }
 
-  // Return full state with summaries for all affiliates
+  // Full platform state is strictly ADMIN ONLY
+  if (!session) {
+    return NextResponse.json(
+      { error: "Authentication required." },
+      { status: 401 }
+    );
+  }
+  if (session.role !== "ADMIN") {
+    return NextResponse.json(
+      { error: "Forbidden. Administrator privileges required." },
+      { status: 403 }
+    );
+  }
+
   const affiliatesWithSummary = db.users
     .filter((u) => u.role === "AFFILIATE")
     .map((u) => ({
-      ...u,
+      ...sanitizeUser(u),
       summary: getAffiliateWalletSummary(db, u.id),
     }));
 
   return NextResponse.json({
     settings: db.settings,
-    users: db.users,
+    users: db.users.map(sanitizeUser),
     affiliatesWithSummary,
     referrals: db.referrals,
     withdrawals: db.withdrawals,
@@ -81,14 +131,36 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { action } = body;
-    const db = getDb();
+    const db = await getDb();
+    const session = getSessionFromRequest(req);
+    const clientIp = getClientIp(req);
 
-    // 1. REGISTER NEW AFFILIATE ACCOUNT
+    // 0. LOGOUT (CLEARS HTTP-ONLY SESSION COOKIE)
+    if (action === "LOGOUT") {
+      const res = NextResponse.json({ success: true });
+      return clearSessionCookie(res);
+    }
+
+    // 1. REGISTER NEW PARTNER ACCOUNT
     if (action === "REGISTER_AFFILIATE") {
+      const rl = checkRateLimit(`signup:${clientIp}`, 10, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many signup attempts. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
+
       const { name, email, phone, password, bankName, accountNumber, accountName } = body;
       if (!name || !email) {
         return NextResponse.json(
           { error: "Name and Email are required." },
+          { status: 400 }
+        );
+      }
+      if (!password || String(password).trim().length < 4) {
+        return NextResponse.json(
+          { error: "Please choose a password of at least 4 characters." },
           { status: 400 }
         );
       }
@@ -116,7 +188,7 @@ export async function POST(req: NextRequest) {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         phone: phone?.trim() || "",
-        password: password || "password123",
+        password: hashPassword(String(password).trim()),
         role: "AFFILIATE",
         referralCode,
         commissionRate: db.settings.defaultCommissionRate,
@@ -137,30 +209,42 @@ export async function POST(req: NextRequest) {
       };
 
       db.users.push(newUser);
-      saveDb(db);
+      await saveDb(db);
 
-      return NextResponse.json({
-        user: newUser,
+      const res = NextResponse.json({
+        user: sanitizeUser(newUser),
         pendingApproval: Boolean(db.settings.requirePartnerApproval),
         summary: getAffiliateWalletSummary(db, newUser.id),
       });
+      if (!db.settings.requirePartnerApproval) {
+        attachSessionCookie(res, newUser);
+      }
+      return res;
     }
 
     // 2. LOGIN ACCOUNT
     if (action === "LOGIN") {
-      const { email, password } = body;
-      const user = db.users.find(
-        (u) => u.email.toLowerCase() === (email || "").trim().toLowerCase()
-      );
-      if (!user) {
+      const rl = checkRateLimit(`login:${clientIp}`, 15, 15 * 60 * 1000);
+      if (!rl.allowed) {
         return NextResponse.json(
-          { error: "No account found with that email address." },
-          { status: 401 }
+          { error: `Too many login attempts. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
         );
       }
-      if (password && user.password !== password) {
+
+      const { email, password } = body;
+      if (!email || !password) {
         return NextResponse.json(
-          { error: "Invalid password. (Demo accounts use password123)" },
+          { error: "Email and password are required." },
+          { status: 400 }
+        );
+      }
+      const user = db.users.find(
+        (u) => u.email.toLowerCase() === String(email).trim().toLowerCase()
+      );
+      if (!user || !verifyPassword(String(password), user.password)) {
+        return NextResponse.json(
+          { error: "Invalid email or password." },
           { status: 401 }
         );
       }
@@ -182,14 +266,30 @@ export async function POST(req: NextRequest) {
           { status: 403 }
         );
       }
-      return NextResponse.json({
-        user,
+
+      // Seamlessly upgrade any legacy plain-text password to salted scrypt hash on login
+      if (!isPasswordHashed(user.password)) {
+        user.password = hashPassword(String(password));
+        await saveDb(db);
+      }
+
+      const res = NextResponse.json({
+        user: sanitizeUser(user),
         summary: getAffiliateWalletSummary(db, user.id),
       });
+      return attachSessionCookie(res, user);
     }
 
-    // 2B. SELF-SERVICE FORGOT PASSWORD RESET (EMAIL + PHONE VERIFICATION)
+    // 2B. SELF-SERVICE FORGOT PASSWORD RESET (EMAIL + PHONE VERIFICATION, RATE-LIMITED)
     if (action === "RESET_PASSWORD_SELF") {
+      const rl = checkRateLimit(`reset:${clientIp}`, 8, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many reset attempts. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
+
       const { email, phone, newPassword } = body;
       if (!email || !phone || !newPassword) {
         return NextResponse.json(
@@ -206,9 +306,9 @@ export async function POST(req: NextRequest) {
       const user = db.users.find(
         (u) => u.email.toLowerCase() === String(email).trim().toLowerCase()
       );
-      if (!user) {
+      if (!user || user.role === "ADMIN") {
         return NextResponse.json(
-          { error: "No partner account matches that email address." },
+          { error: "No partner account matches those details." },
           { status: 404 }
         );
       }
@@ -233,16 +333,19 @@ export async function POST(req: NextRequest) {
           { status: 401 }
         );
       }
-      user.password = String(newPassword).trim();
-      saveDb(db);
+      user.password = hashPassword(String(newPassword).trim());
+      await saveDb(db);
       return NextResponse.json({
         success: true,
         message: "Password updated successfully. You can now sign in.",
       });
     }
 
-    // 2C. ADMIN RESET PARTNER PASSWORD
+    // 2C. ADMIN RESET PARTNER PASSWORD (ADMIN ONLY)
     if (action === "ADMIN_RESET_PASSWORD") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { userId, newPassword } = body;
       if (!userId || !newPassword || String(newPassword).trim().length < 4) {
         return NextResponse.json(
@@ -254,13 +357,16 @@ export async function POST(req: NextRequest) {
       if (!user) {
         return NextResponse.json({ error: "Partner not found." }, { status: 404 });
       }
-      user.password = String(newPassword).trim();
-      saveDb(db);
-      return NextResponse.json({ success: true, user });
+      user.password = hashPassword(String(newPassword).trim());
+      await saveDb(db);
+      return NextResponse.json({ success: true, user: sanitizeUser(user) });
     }
 
-    // 2D. ADMIN DELETE PARTNER ACCOUNT
+    // 2D. ADMIN DELETE PARTNER ACCOUNT (ADMIN ONLY)
     if (action === "DELETE_PARTNER") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { userId } = body;
       const idx = db.users.findIndex((u) => u.id === userId && u.role !== "ADMIN");
       if (idx === -1) {
@@ -270,22 +376,26 @@ export async function POST(req: NextRequest) {
         );
       }
       db.users.splice(idx, 1);
-      saveDb(db);
+      await saveDb(db);
       return NextResponse.json({ success: true });
     }
 
-    // 3. UPDATE AFFILIATE BANK ACCOUNT DETAILS
+    // 3. UPDATE PARTNER BANK ACCOUNT DETAILS (AUTHENTICATED OWNER OR ADMIN)
     if (action === "UPDATE_BANK_DETAILS") {
+      if (!session) {
+        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+      }
       const { userId, bankName, accountNumber, accountName } = body;
-      const user = db.users.find((u) => u.id === userId);
+      const targetUserId = session.role === "ADMIN" && userId ? userId : session.userId;
+      const user = db.users.find((u) => u.id === targetUserId);
       if (!user) {
         return NextResponse.json({ error: "User not found" }, { status: 404 });
       }
       user.bankName = (bankName || "").trim();
       user.accountNumber = (accountNumber || "").trim();
       user.accountName = (accountName || "").trim().toUpperCase();
-      saveDb(db);
-      return NextResponse.json({ user });
+      await saveDb(db);
+      return NextResponse.json({ user: sanitizeUser(user) });
     }
 
     // 4. CREATE REFERRAL (EITHER FROM PUBLIC REFERRAL LINK /r/[code], PORTAL, OR AFFILIATE DASHBOARD)
@@ -394,7 +504,7 @@ export async function POST(req: NextRequest) {
       };
 
       db.referrals.unshift(newReferral);
-      saveDb(db);
+      await saveDb(db);
 
       return NextResponse.json({
         referral: newReferral,
@@ -402,8 +512,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 5. ADMIN: GENERATE OR UPDATE OFFICIAL CLIENT INVOICE
+    // 5. ADMIN: GENERATE OR UPDATE OFFICIAL CLIENT INVOICE (ADMIN ONLY)
     if (action === "GENERATE_INVOICE") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const {
         referralId,
         items,
@@ -502,13 +615,16 @@ export async function POST(req: NextRequest) {
       }
 
       referral.updatedAt = new Date().toISOString();
-      saveDb(db);
+      await saveDb(db);
 
       return NextResponse.json({ referral });
     }
 
-    // 6. RECORD CLIENT INVOICE PAYMENT (ADMIN OR CLIENT ON INVOICE PAGE)
+    // 6. RECORD CLIENT INVOICE PAYMENT (ADMIN ONLY)
     if (action === "RECORD_INVOICE_PAYMENT") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { referralId, invoiceNumber, amount, method, reference, note } = body;
       const referral = db.referrals.find(
         (r) =>
@@ -584,7 +700,7 @@ export async function POST(req: NextRequest) {
       });
 
       referral.updatedAt = new Date().toISOString();
-      saveDb(db);
+      await saveDb(db);
 
       return NextResponse.json({
         referral,
@@ -592,12 +708,15 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 7. AFFILIATE REQUESTS BANK WITHDRAWAL (THRESHOLD GATED)
+    // 7. PARTNER REQUESTS BANK WITHDRAWAL (AUTHENTICATED OWNER ONLY, THRESHOLD GATED)
     if (action === "REQUEST_WITHDRAWAL") {
-      const { userId, amount, bankName, accountNumber, accountName } = body;
-      const user = db.users.find((u) => u.id === userId);
+      if (!session) {
+        return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+      }
+      const { amount, bankName, accountNumber, accountName } = body;
+      const user = db.users.find((u) => u.id === session.userId);
       if (!user) {
-        return NextResponse.json({ error: "Affiliate not found" }, { status: 404 });
+        return NextResponse.json({ error: "Partner not found" }, { status: 404 });
       }
 
       if (bankName) user.bankName = bankName.trim();
@@ -652,7 +771,7 @@ export async function POST(req: NextRequest) {
       };
 
       db.withdrawals.unshift(newWithdrawal);
-      saveDb(db);
+      await saveDb(db);
 
       return NextResponse.json({
         withdrawal: newWithdrawal,
@@ -660,8 +779,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // 8. ADMIN: APPROVE OR REJECT AFFILIATE WITHDRAWAL
+    // 8. ADMIN: APPROVE OR REJECT PARTNER WITHDRAWAL (ADMIN ONLY)
     if (action === "PROCESS_WITHDRAWAL") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { withdrawalId, status, adminNote } = body;
       const withdrawal = db.withdrawals.find((w) => w.id === withdrawalId);
       if (!withdrawal) {
@@ -675,12 +797,15 @@ export async function POST(req: NextRequest) {
       withdrawal.adminNote = adminNote || (status === "REJECTED" ? "Rejected by Admin" : "Transferred to Affiliate Bank Account");
       withdrawal.processedAt = new Date().toISOString();
 
-      saveDb(db);
+      await saveDb(db);
       return NextResponse.json({ withdrawal });
     }
 
-    // 9. ADMIN: UPDATE PLATFORM SETTINGS (COMMISSION %, MIN THRESHOLD, WHATSAPP, CURRENCY)
+    // 9. ADMIN: UPDATE PLATFORM SETTINGS (ADMIN ONLY)
     if (action === "UPDATE_SETTINGS") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const {
         defaultCommissionRate,
         minWithdrawalAmount,
@@ -731,12 +856,15 @@ export async function POST(req: NextRequest) {
         db.settings.companyAccountName = companyAccountName;
       }
 
-      saveDb(db);
+      await saveDb(db);
       return NextResponse.json({ settings: db.settings });
     }
 
-    // 10. ADMIN: UPDATE PARTNER TIER & APPROVAL STATUS
+    // 10. ADMIN: UPDATE PARTNER TIER & APPROVAL STATUS (ADMIN ONLY)
     if (action === "UPDATE_PARTNER") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { userId, partnerTier, approvalStatus, commissionRate } = body;
       const user = db.users.find((u) => u.id === userId);
       if (!user) {
@@ -745,12 +873,15 @@ export async function POST(req: NextRequest) {
       if (partnerTier) user.partnerTier = partnerTier;
       if (approvalStatus) user.approvalStatus = approvalStatus;
       if (commissionRate !== undefined) user.commissionRate = Number(commissionRate);
-      saveDb(db);
-      return NextResponse.json({ user });
+      await saveDb(db);
+      return NextResponse.json({ user: sanitizeUser(user) });
     }
 
-    // 11. ADMIN: CANCEL / REFUND REFERRAL ORDER
+    // 11. ADMIN: CANCEL / REFUND REFERRAL ORDER (ADMIN ONLY)
     if (action === "CANCEL_REFERRAL") {
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
       const { referralId } = body;
       const referral = db.referrals.find((r) => r.id === referralId);
       if (!referral) {
@@ -760,13 +891,16 @@ export async function POST(req: NextRequest) {
       referral.earnedCommission = 0;
       referral.expectedCommission = 0;
       referral.updatedAt = new Date().toISOString();
-      saveDb(db);
+      await saveDb(db);
       return NextResponse.json({ referral });
     }
 
-    // 12. RESET DEMO DATA
+    // 12. RESET DEMO DATA (ADMIN ONLY)
     if (action === "RESET_DEMO") {
-      const fresh = resetDb();
+      if (!session || session.role !== "ADMIN") {
+        return NextResponse.json({ error: "Administrator access required." }, { status: session ? 403 : 401 });
+      }
+      const fresh = await resetDb();
       return NextResponse.json({ settings: fresh.settings });
     }
 

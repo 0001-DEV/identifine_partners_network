@@ -1,5 +1,11 @@
 import fs from "fs";
 import path from "path";
+import {
+  isPostgresConfigured,
+  loadDbFromPostgres,
+  saveDbToPostgres,
+} from "@/lib/postgres";
+import { hashPassword, isPasswordHashed } from "@/lib/security";
 
 export type UserRole = "AFFILIATE" | "ADMIN";
 export type PartnerTier = "REFERRAL" | "PROFESSIONAL" | "STRATEGIC";
@@ -142,7 +148,7 @@ const INITIAL_DB: DatabaseSchema = {
     companyAccountNumber: "8012345678",
     companyAccountName: "IDENTIFINE TECHNOLOGIES LTD",
     defaultCommissionRate: 7.5,
-    minWithdrawalAmount: 50000,
+    minWithdrawalAmount: 20000,
     currencySymbol: "₦",
     currencyCode: "NGN",
     servicePackages: [
@@ -220,7 +226,10 @@ const INITIAL_DB: DatabaseSchema = {
   withdrawals: [],
 };
 
-export function getDb(): DatabaseSchema {
+export async function getDb(): Promise<DatabaseSchema> {
+  if (isPostgresConfigured()) {
+    return loadDbFromPostgres(INITIAL_DB);
+  }
   try {
     const dir = path.dirname(DB_FILE_PATH);
     if (!fs.existsSync(dir)) {
@@ -242,7 +251,11 @@ export function getDb(): DatabaseSchema {
   }
 }
 
-export function saveDb(data: DatabaseSchema): void {
+export async function saveDb(data: DatabaseSchema): Promise<void> {
+  if (isPostgresConfigured()) {
+    await saveDbToPostgres(data);
+    return;
+  }
   const dir = path.dirname(DB_FILE_PATH);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -250,9 +263,16 @@ export function saveDb(data: DatabaseSchema): void {
   fs.writeFileSync(DB_FILE_PATH, JSON.stringify(data, null, 2), "utf-8");
 }
 
-export function resetDb(): DatabaseSchema {
-  saveDb(INITIAL_DB);
-  return INITIAL_DB;
+export async function resetDb(): Promise<DatabaseSchema> {
+  const seeded: DatabaseSchema = {
+    ...INITIAL_DB,
+    users: INITIAL_DB.users.map((u) => ({
+      ...u,
+      password: isPasswordHashed(u.password) ? u.password : hashPassword(u.password),
+    })),
+  };
+  await saveDb(seeded);
+  return seeded;
 }
 
 export function getAffiliateWalletSummary(

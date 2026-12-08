@@ -272,7 +272,10 @@ export default function HowItWorksPage() {
         <section className="py-16 sm:py-24 px-4 sm:px-6 bg-white border-b border-neutral-200">
           <div className="mx-auto max-w-6xl">
             <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14 space-y-3">
-              <span className="inline-block rounded-full border border-neutral-200 bg-neutral-50 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-600">
+              <span
+                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                className="inline-block rounded-full border border-[#F59E0B] bg-[#F59E0B] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+              >
                 What Partners Can Offer
               </span>
               <h2 className="text-3xl sm:text-5xl font-normal tracking-tight text-black leading-[1.12]">
@@ -298,7 +301,10 @@ export default function HowItWorksPage() {
                       <div className="h-11 w-11 rounded-2xl bg-white/10 text-[#FBBF24] flex items-center justify-center">
                         <Icon className="w-5 h-5" />
                       </div>
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-white border border-white/20">
+                      <span
+                        style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#F59E0B] text-black border border-[#F59E0B]"
+                      >
                         {category}
                       </span>
                     </div>
@@ -326,9 +332,12 @@ export default function HowItWorksPage() {
         <section className="py-16 sm:py-24 px-4 sm:px-6 bg-[#F8F9FA] border-b border-neutral-200">
           <div className="mx-auto max-w-6xl">
             <div className="max-w-3xl mb-10 sm:mb-12 space-y-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-600">
-                <Users className="w-3.5 h-3.5" />
-                <span>Who This Is For</span>
+              <span
+                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+              >
+                <Users className="w-3.5 h-3.5 text-black" />
+                <span className="text-black">Who This Is For</span>
               </span>
               <h2 className="text-3xl sm:text-5xl font-normal tracking-tight text-black">
                 Who Can Become a Partner?
@@ -364,9 +373,12 @@ export default function HowItWorksPage() {
           <div className="mx-auto max-w-6xl">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl space-y-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-600">
-                  <DollarSign className="w-3.5 h-3.5" />
-                  <span>Commercial Terms</span>
+                <span
+                  style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                >
+                  <DollarSign className="w-3.5 h-3.5 text-black" />
+                  <span className="text-black">Commercial Terms</span>
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-normal tracking-tight text-black">
                   How Do Partners Earn?
@@ -412,9 +424,12 @@ export default function HowItWorksPage() {
           <div className="mx-auto max-w-6xl">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-5 space-y-4">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1 text-[11px] font-semibold uppercase tracking-[0.2em] text-neutral-600">
-                  <Headphones className="w-3.5 h-3.5" />
-                  <span>Partner Enablement</span>
+                <span
+                  style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                >
+                  <Headphones className="w-3.5 h-3.5 text-black" />
+                  <span className="text-black">Partner Enablement</span>
                 </span>
                 <h2 className="text-3xl sm:text-5xl font-normal tracking-tight text-black leading-[1.08]">
                   What Support Do Partners Receive?

@@ -72,8 +72,8 @@ export default function HomePage() {
       if (!heroSectionRef.current) return;
       const section = heroSectionRef.current;
       const rect = section.getBoundingClientRect();
-      // Sticky top offset is 80px (top-20)
-      const stickyTop = 80;
+      // Sticky top offset matches top-16 (64px) on mobile and top-20 (80px) on sm+
+      const stickyTop = window.innerWidth < 640 ? 64 : 80;
       const totalScrollableDistance = section.offsetHeight - (window.innerHeight - stickyTop);
       if (totalScrollableDistance <= 0) return;
 
@@ -105,32 +105,32 @@ export default function HomePage() {
     {
       id: "hr-professionals",
       role: "HR Professionals",
-      image: "/images/partners/black-corporate-executives.jpg",
+      image: "/images/partners/black-corporate-executives.webp",
     },
     {
       id: "hr-consultants",
       role: "HR Consultants",
-      image: "/images/partners/black-csuite-boardroom.jpg",
+      image: "/images/partners/black-csuite-boardroom.webp",
     },
     {
       id: "recruitment-firms",
       role: "Recruitment Firms",
-      image: "/images/partners/black-creative-agency.jpg",
+      image: "/images/partners/black-creative-agency.webp",
     },
     {
       id: "business-consultants",
       role: "Business Consultants",
-      image: "/images/partners/black-tech-startup.jpg",
+      image: "/images/partners/black-tech-startup.webp",
     },
     {
       id: "corporate-service-providers",
       role: "Corporate Service Providers",
-      image: "/images/partners/black-corporate-service-providers.jpg",
+      image: "/images/partners/black-corporate-service-providers.webp",
     },
     {
       id: "complementary-businesses",
       role: "Complementary Businesses",
-      image: "/images/partners/black-complementary-businesses.jpg",
+      image: "/images/partners/black-complementary-businesses.webp",
     },
   ];
 
@@ -139,27 +139,27 @@ export default function HomePage() {
     {
       name: "Guinness Nigeria",
       industry: "Luxury FMCG & Hospitality",
-      logo: "/images/clients/logo-guinness-nigeria.png",
+      logo: "/images/clients/logo-guinness-nigeria.webp",
     },
     {
       name: "Seplat Energy",
       industry: "Energy & Infrastructure",
-      logo: "/images/clients/logo-seplat-energy.png",
+      logo: "/images/clients/logo-seplat-energy.webp",
     },
     {
       name: "Nova Bank",
       industry: "Commercial Banking & Treasury",
-      logo: "/images/clients/logo-nova-bank.png",
+      logo: "/images/clients/logo-nova-bank.webp",
     },
     {
       name: "Rainoil Limited",
       industry: "Petroleum & Downstream Logistics",
-      logo: "/images/clients/logo-rainoil.png",
+      logo: "/images/clients/logo-rainoil.webp",
     },
     {
       name: "Ikeja Electric",
       industry: "Power Utilities & Distribution",
-      logo: "/images/clients/logo-ikeja-electric.png",
+      logo: "/images/clients/logo-ikeja-electric.webp",
     },
     {
       name: "Sapetro Oil",
@@ -169,12 +169,12 @@ export default function HomePage() {
     {
       name: "TVC Communications",
       industry: "National Broadcast & Media Network",
-      logo: "/images/clients/logo-tvc-communications.png",
+      logo: "/images/clients/logo-tvc-communications.webp",
     },
     {
       name: "Credit Direct",
       industry: "Consumer Credit & Financial Services",
-      logo: "/images/clients/logo-credit-direct.png",
+      logo: "/images/clients/logo-credit-direct.webp",
     },
   ];
 
@@ -182,7 +182,7 @@ export default function HomePage() {
     {
       name: "NECA Nigeria",
       industry: "Employers Consultative Network",
-      logo: "/images/clients/logo-neca-nigeria.png",
+      logo: "/images/clients/logo-neca-nigeria.webp",
     },
     {
       name: "Optiva Capital",
@@ -192,7 +192,7 @@ export default function HomePage() {
     {
       name: "Invera Energy",
       industry: "Renewable & Clean Energy",
-      logo: "/images/clients/logo-invera-energy.png",
+      logo: "/images/clients/logo-invera-energy.webp",
     },
     {
       name: "Sterling Capital",
@@ -202,12 +202,12 @@ export default function HomePage() {
     {
       name: "Apex Synergy",
       industry: "Corporate Real Estate & Assets",
-      logo: "/images/clients/logo-apex-synergy.png",
+      logo: "/images/clients/logo-apex-synergy.webp",
     },
     {
       name: "Falcon Oil",
       industry: "Marine Logistics & Energy",
-      logo: "/images/clients/logo-falcon-oil.png",
+      logo: "/images/clients/logo-falcon-oil.webp",
     },
     {
       name: "Horizon Group",
@@ -217,13 +217,49 @@ export default function HomePage() {
     {
       name: "IOGC Petroleum",
       industry: "Oilfield Services & Engineering",
-      logo: "/images/clients/logo-iogc-petroleum.png",
+      logo: "/images/clients/logo-iogc-petroleum.webp",
     },
   ];
 
   // Showcase Products Extracted from Identifine, Xtreme Cardz & CR8 Websites
   const [activeProductCard, setActiveProductCard] = useState<string | null>(null);
   const [selectedBrand, setSelectedBrand] = useState<"all" | "identifine" | "xtremecardz" | "cr8">("all");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const brandParam = params.get("brand");
+    if (
+      brandParam === "identifine" ||
+      brandParam === "xtremecardz" ||
+      brandParam === "cr8" ||
+      brandParam === "all"
+    ) {
+      setSelectedBrand(brandParam);
+      if (window.location.hash === "#products") {
+        setTimeout(() => {
+          const el = document.getElementById("products");
+          if (el) {
+            const targetY = el.getBoundingClientRect().top + window.scrollY - 70;
+            window.scrollTo({ top: targetY, behavior: "smooth" });
+          }
+        }, 120);
+      }
+    }
+
+    const onSelectBrand = (e: Event) => {
+      const detail = (e as CustomEvent<string>).detail;
+      if (
+        detail === "identifine" ||
+        detail === "xtremecardz" ||
+        detail === "cr8" ||
+        detail === "all"
+      ) {
+        setSelectedBrand(detail);
+      }
+    };
+    window.addEventListener("xtrem-select-brand", onSelectBrand);
+    return () => window.removeEventListener("xtrem-select-brand", onSelectBrand);
+  }, []);
 
   const showcaseProducts = [
     // --- IDENTIFINE PRODUCTS ---
@@ -295,7 +331,7 @@ export default function HomePage() {
       brandLabel: "Xtreme Cardz",
       name: "Corporate ID Systems",
       tag: "Eggshell & Nubis",
-      image: "/images/products/card-corporate-id-system.png",
+      image: "/images/products/card-corporate-id-system.webp",
       description:
         "Reliable, versatile cards in soft Eggshell, Frosted Translux, and textured Nubis finishes designed for executive staff and organizational prestige.",
     },
@@ -305,7 +341,7 @@ export default function HomePage() {
       brandLabel: "Xtreme Cardz",
       name: "Access & Smart Cards",
       tag: "De-Titan 3-in-1",
-      image: "/images/products/card-access-smart-nfc.jpg",
+      image: "/images/products/card-access-smart-nfc.webp",
       description:
         "Technology-enabled 3-in-1 multifunctional credentials combining ID card, physical access badge, and tap-and-connect NFC smart card.",
     },
@@ -315,7 +351,7 @@ export default function HomePage() {
       brandLabel: "Xtreme Cardz",
       name: "Membership & Special Purpose",
       tag: "VIP Club Suites",
-      image: "/images/products/card-membership-special.png",
+      image: "/images/products/card-membership-special.webp",
       description:
         "Distinctive VIP, private club, and luxury hospitality membership cards engineered with custom serialized security chips.",
     },
@@ -325,7 +361,7 @@ export default function HomePage() {
       brandLabel: "Xtreme Cardz",
       name: "Bespoke Accessories & Holders",
       tag: "Custom Packaging",
-      image: "/images/products/card-accessories-lanyard.jpg",
+      image: "/images/products/card-accessories-lanyard.webp",
       description:
         "Complete identity systems with aerospace aluminum card holders, braided custom lanyards, and handcrafted presentation boxes.",
     },
@@ -395,7 +431,7 @@ export default function HomePage() {
         {/* =========================================================================
             1. HERO SECTION: TEXT ONLY (Increased headline height, reduced copy height)
            ========================================================================= */}
-        <section id="hero" className="pt-20 sm:pt-32 pb-20 sm:pb-28 px-4 sm:px-6 bg-white">
+        <section id="hero" className="pt-14 sm:pt-[clamp(3.25rem,8vh,7.5rem)] pb-14 sm:pb-[clamp(3.25rem,8vh,6.5rem)] px-4 sm:px-6 bg-white">
           <div className="mx-auto max-w-5xl text-center space-y-5 sm:space-y-6">
             <h1
               id="hero-headline"
@@ -452,18 +488,18 @@ export default function HomePage() {
           className="relative w-full h-[320svh] sm:h-[420svh] bg-white border-b border-neutral-200"
         >
           {/* Sticky Viewport: Pins beneath header as user scrolls, animating cards horizontally */}
-          <div className="sticky top-16 sm:top-20 h-[calc(100svh-64px)] sm:h-[calc(100svh-80px)] w-full flex flex-col justify-center overflow-hidden bg-white">
+          <div className="sticky top-16 sm:top-20 h-[calc(100svh-64px)] sm:h-[calc(100svh-80px)] w-full flex flex-col justify-center gap-2 sm:gap-4 py-2 sm:py-4 overflow-hidden bg-white">
             {/* people who partner with us: CENTER ALIGNED directly attached to images */}
-            <div className="w-full text-center px-4 mb-5 sm:mb-7">
-              <p className="text-2xl sm:text-4xl md:text-5xl text-black font-normal tracking-tight lowercase">
+            <div className="w-full text-center px-4 shrink-0">
+              <p className="text-[clamp(1.35rem,3.6vh,2.85rem)] text-black font-normal tracking-tight lowercase leading-tight">
                 people who partner with us
               </p>
             </div>
 
-            <div className="relative w-full overflow-hidden py-1">
+            <div className="relative w-full overflow-hidden py-1 shrink-0">
               <div
                 ref={trackRef}
-                className="flex items-start gap-5 sm:gap-10 px-5 sm:px-16 will-change-transform transition-transform duration-75"
+                className="flex items-start gap-5 sm:gap-8 lg:gap-10 px-5 sm:px-14 will-change-transform transition-transform duration-75"
                 style={{
                   transform: `translateX(-${scrollProgress * maxTranslate}px)`,
                 }}
@@ -471,10 +507,10 @@ export default function HomePage() {
                 {partnerShowcase.map((partner) => (
                   <div
                     key={partner.id}
-                    className="w-[82vw] max-w-[320px] sm:max-w-none sm:w-[380px] md:w-[440px] lg:w-[480px] shrink-0 flex flex-col group"
+                    className="w-[78vw] max-w-[310px] sm:max-w-none sm:w-[clamp(270px,34vw,440px)] shrink-0 flex flex-col group"
                   >
-                    {/* Picture Container: High image height, clean with NO text on image */}
-                    <div className="relative h-[46dvh] min-h-[240px] max-h-[340px] sm:max-h-none sm:h-96 md:h-[420px] lg:h-[460px] xl:h-[490px] w-full rounded-3xl overflow-hidden bg-neutral-950 shadow-xl group-hover:shadow-2xl transition-all duration-500">
+                    {/* Picture Container: Scales with viewport height so partner names always remain visible */}
+                    <div className="relative h-[clamp(160px,42svh,420px)] w-full rounded-3xl overflow-hidden bg-neutral-950 shadow-xl group-hover:shadow-2xl transition-all duration-500">
                       <img
                         src={partner.image}
                         alt={partner.role}
@@ -484,38 +520,38 @@ export default function HomePage() {
                     </div>
 
                     {/* Text outside the container: PROMINENT NAME OF WHAT IT REPRESENTS */}
-                    <div className="pt-4 pb-1 px-1">
-                      <h3 className="font-semibold text-lg sm:text-xl md:text-2xl text-black tracking-tight">
+                    <div className="pt-2.5 sm:pt-3.5 pb-1 px-1 shrink-0">
+                      <h3 className="font-semibold text-[clamp(1rem,2.4vh,1.45rem)] text-black tracking-tight leading-snug">
                         {partner.role}
                       </h3>
                     </div>
                   </div>
                 ))}
               </div>
+            </div>
 
-              {/* Custom Animated Scroll Indicator: Obsidian & 24K Gold */}
-              <div className="flex flex-col items-center justify-center mt-5 sm:mt-6 gap-2.5 select-none">
-                {/* Animated Scroll Device Pill */}
-                <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-[#121214] border border-neutral-800 shadow-[0_4px_16px_rgba(0,0,0,0.18)]">
-                  {/* Animated Mouse Capsule with Rolling Gold Wheel */}
-                  <div className="relative w-4 h-6 rounded-full border-[1.5px] border-[#F59E0B]/70 flex justify-center pt-1 overflow-hidden shrink-0">
-                    <span className="w-1 h-1.5 bg-[#F59E0B] rounded-full animate-scroll-wheel shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
-                  </div>
-
-                  {/* Swipe/Scroll Text with Animated 24K Gold Directional Glide */}
-                  <div className="flex items-center gap-1.5 text-xs text-neutral-300 font-medium">
-                    <span>scroll to explore</span>
-                    <span className="inline-block animate-swipe-glide text-[#F59E0B] font-bold">→</span>
-                  </div>
+            {/* Custom Animated Scroll Indicator: Obsidian & 24K Gold */}
+            <div className="flex flex-col items-center justify-center gap-2 select-none shrink-0">
+              {/* Animated Scroll Device Pill */}
+              <div className="flex items-center gap-3 px-4 py-1.5 rounded-full bg-[#121214] border border-neutral-800 shadow-[0_4px_16px_rgba(0,0,0,0.18)]">
+                {/* Animated Mouse Capsule with Rolling Gold Wheel */}
+                <div className="relative w-4 h-6 rounded-full border-[1.5px] border-[#F59E0B]/70 flex justify-center pt-1 overflow-hidden shrink-0">
+                  <span className="w-1 h-1.5 bg-[#F59E0B] rounded-full animate-scroll-wheel shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
                 </div>
 
-                {/* Dynamic Horizontal Progress Bar */}
-                <div className="w-36 sm:w-44 h-1 bg-neutral-200 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-[#F59E0B] transition-all duration-75 rounded-full shadow-[0_0_8px_rgba(245,158,11,0.6)]"
-                    style={{ width: `${Math.max(10, scrollProgress * 100)}%` }}
-                  />
+                {/* Swipe/Scroll Text with Animated 24K Gold Directional Glide */}
+                <div className="flex items-center gap-1.5 text-xs text-neutral-300 font-medium">
+                  <span>scroll to explore</span>
+                  <span className="inline-block animate-swipe-glide text-[#F59E0B] font-bold">→</span>
                 </div>
+              </div>
+
+              {/* Dynamic Horizontal Progress Bar */}
+              <div className="w-36 sm:w-44 h-1 bg-neutral-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#F59E0B] transition-all duration-75 rounded-full shadow-[0_0_8px_rgba(245,158,11,0.6)]"
+                  style={{ width: `${Math.max(10, scrollProgress * 100)}%` }}
+                />
               </div>
             </div>
           </div>
@@ -551,7 +587,7 @@ export default function HomePage() {
                   subtitle: "Identity strategy, design and solutions.",
                   desc: "Identity consultation, corporate identity design, identity creation, integration and organisational identity experience.",
                   tag: "Identity Solutions Partnership",
-                  href: "/#products",
+                  href: "/?brand=identifine#products",
                 },
                 {
                   name: "XTREME CR8TIVITY (CR8)",
@@ -569,7 +605,10 @@ export default function HomePage() {
                 >
                   <div>
                     <div className="flex items-center justify-end mb-5">
-                      <span className="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-white border border-white/20">
+                      <span
+                        style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#F59E0B] text-black border border-[#F59E0B]"
+                      >
                         {biz.tag}
                       </span>
                     </div>
@@ -586,6 +625,17 @@ export default function HomePage() {
                   <div className="mt-6 pt-5 border-t border-white/15 flex items-center justify-between">
                     <Link
                       href={biz.href}
+                      onClick={(e) => {
+                        if (biz.name === "IDENTIFINE") {
+                          setSelectedBrand("identifine");
+                          const el = document.getElementById("products");
+                          if (el) {
+                            e.preventDefault();
+                            const targetY = el.getBoundingClientRect().top + window.scrollY - 70;
+                            window.scrollTo({ top: targetY, behavior: "smooth" });
+                          }
+                        }
+                      }}
                       style={{ color: "#FFFFFF" }}
                       className="text-xs font-semibold !text-white inline-flex items-center gap-1.5 group-hover:translate-x-0.5 transition-transform"
                     >
@@ -826,8 +876,13 @@ export default function HomePage() {
           <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             {/* Heading */}
             <div className="text-center mb-14 sm:mb-20">
-              <div className="inline-flex items-center rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-5 py-2 text-xs sm:text-sm font-semibold uppercase tracking-[0.2em] text-[#FBBF24] mb-6">
-                <div>The Partnership Journey</div>
+              <div
+                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                className="inline-flex items-center rounded-full border border-[#F59E0B] bg-[#F59E0B] px-5 py-2 text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-black mb-6 shadow-sm"
+              >
+                <span className="text-black" style={{ color: "#000000" }}>
+                  The Partnership Journey
+                </span>
               </div>
               <h2
                 style={{ color: "#FFFFFF" }}
@@ -930,10 +985,13 @@ export default function HomePage() {
               </div>
               <Link
                 href="/how-it-works"
-                className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/50 bg-[#F59E0B]/10 hover:bg-[#F59E0B] text-[#FBBF24] hover:text-black px-7 py-3.5 text-sm font-semibold transition"
+                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
+                className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B] bg-[#F59E0B] hover:bg-[#FBBF24] text-black px-7 py-3.5 text-sm font-bold transition shadow-md hover:scale-105"
               >
-                <span>Explore How It Works in Full</span>
-                <ArrowRight className="w-4 h-4" />
+                <span className="text-black" style={{ color: "#000000" }}>
+                  Explore How It Works in Full
+                </span>
+                <ArrowRight className="w-4 h-4 text-black" />
               </Link>
             </div>
           </div>

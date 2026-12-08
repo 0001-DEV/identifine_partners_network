@@ -78,7 +78,14 @@ export default function AdminPortalPage() {
   const router = useRouter();
   const [data, setData] = useState<any>(null);
 
-  const handleSignOut = () => {
+  const handleSignOut = async () => {
+    try {
+      await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "LOGOUT" }),
+      });
+    } catch {}
     localStorage.removeItem("xtrem_user_id");
     localStorage.removeItem("xtrem_user_name");
     localStorage.removeItem("xtrem_user_role");
@@ -134,6 +141,15 @@ export default function AdminPortalPage() {
   const loadAdminData = async () => {
     try {
       const res = await fetch("/api/platform");
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem("xtrem_user_id");
+        localStorage.removeItem("xtrem_user_name");
+        localStorage.removeItem("xtrem_user_role");
+        localStorage.removeItem("xtrem_user_code");
+        window.dispatchEvent(new Event("xtrem-auth-change"));
+        router.replace("/portal?tab=login");
+        return;
+      }
       const json = await res.json();
       setData(json);
       if (json.settings) {
@@ -713,7 +729,7 @@ export default function AdminPortalPage() {
                 >
                   <div className="flex h-full w-full items-center justify-center rounded-full bg-gradient-to-b from-[#232732] to-[#12141A] border border-white/10">
                     <img
-                      src="/identifine-icon.png"
+                      src="/identifine-icon.webp"
                       alt="Identifine Admin"
                       className="h-11 w-auto object-contain drop-shadow"
                     />
@@ -801,7 +817,7 @@ export default function AdminPortalPage() {
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="icon-3d-orb-dark flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/60">
                   <img
-                    src="/identifine-icon.png"
+                    src="/identifine-icon.webp"
                     alt="Admin"
                     className="h-5 w-auto object-contain"
                   />

@@ -12,33 +12,33 @@ export function MarketingFooter() {
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-10 pb-14 border-b border-white/10">
           {/* Column 1: Brand & Duality */}
           <div className="col-span-2 md:col-span-4 lg:col-span-2 space-y-4">
-            <Link href="/" className="flex items-center gap-3 select-none flex-wrap group">
+            <Link href="/" className="flex items-center gap-2 sm:gap-3 select-none flex-nowrap group">
               {/* Identifine Official Logo */}
               <img
                 src="/identifine_logo.webp"
                 alt="Identifine Logo"
-                className="h-6 sm:h-6.5 w-auto object-contain"
+                className="h-4 sm:h-6.5 w-auto object-contain shrink-0"
               />
-              <span className="text-white/30 font-light text-base">|</span>
+              <span className="text-white/30 font-light text-xs sm:text-base shrink-0">|</span>
               {/* Xtreme Cardz Official Logo (Icon + Text Lockup) */}
-              <div className="flex items-center gap-1.5 h-6 sm:h-6.5">
+              <div className="flex items-center gap-1 sm:gap-1.5 h-4 sm:h-6.5 shrink-0">
                 <img
-                  src="/xtreme-cardz-icon.png"
+                  src="/xtreme-cardz-icon.webp"
                   alt="Xtreme Cardz Icon"
-                  className="h-6 sm:h-6.5 w-auto object-contain"
+                  className="h-4 sm:h-6.5 w-auto object-contain shrink-0"
                 />
                 <img
-                  src="/xtreme-cardz-text-white.png"
+                  src="/xtreme-cardz-text-white.webp"
                   alt="Xtreme Cardz Text"
-                  className="h-3 sm:h-3.5 w-auto object-contain"
+                  className="h-2 sm:h-3.5 w-auto object-contain shrink-0"
                 />
               </div>
-              <span className="text-white/30 font-light text-base">|</span>
+              <span className="text-white/30 font-light text-xs sm:text-base shrink-0">|</span>
               {/* CR8 Official Logo */}
               <img
                 src="/cr8-logo-white.svg"
                 alt="CR8"
-                className="h-5 sm:h-5.5 w-auto object-contain opacity-95 hover:opacity-100 transition-opacity"
+                className="h-3.5 sm:h-5.5 w-auto object-contain shrink-0 opacity-95 hover:opacity-100 transition-opacity"
               />
             </Link>
             <p style={{ color: "#FFFFFF" }} className="!text-white text-xs leading-relaxed max-w-sm">

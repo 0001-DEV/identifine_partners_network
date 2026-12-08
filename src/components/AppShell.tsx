@@ -83,7 +83,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, [mounted, currentUserId, userRole, isPublicRoute, pathname, router]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "LOGOUT" }),
+      });
+    } catch {}
     localStorage.removeItem("xtrem_user_id");
     localStorage.removeItem("xtrem_user_name");
     localStorage.removeItem("xtrem_user_role");

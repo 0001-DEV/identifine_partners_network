@@ -145,46 +145,89 @@ export function CustomCursor() {
       }`}
       aria-hidden="true"
     >
-      {/* 1. Precision Center Dot (Snaps instantly to mouse coordinates, turns Gold on dark bg) */}
+      {/* 1. Precision Center Pointer (Snaps instantly to mouse coordinates) */}
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 -ml-[4px] -mt-[4px] will-change-transform"
+        className="fixed top-0 left-0 -ml-[3px] -mt-[3px] will-change-transform"
         style={{ transform: "translate3d(-100px, -100px, 0)" }}
       >
         <div
-          className={`rounded-full transition-all duration-200 ease-out ${
+          className={`rounded-[2px] transition-all duration-200 ease-out ${
             isHovered
-              ? "w-2.5 h-2.5 bg-[#F59E0B] scale-125 shadow-[0_0_12px_rgba(245,158,11,1)]"
+              ? "w-2 h-2 bg-[#F59E0B] scale-125 shadow-[0_0_12px_rgba(245,158,11,1)]"
               : isClicked
-              ? isOnDarkBg
-                ? "w-2 h-2 bg-[#FBBF24] scale-75 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
-                : "w-2 h-2 bg-black scale-75"
-              : isOnDarkBg
-              ? "w-2 h-2 bg-[#F59E0B] shadow-[0_0_10px_rgba(245,158,11,0.95)]"
-              : "w-2 h-2 bg-black"
+              ? "w-1.5 h-1.5 bg-[#FBBF24] scale-75 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+              : "w-1.5 h-1.5 bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.95)]"
           }`}
         />
       </div>
 
-      {/* 2. Luxury Trailing Ring (Smooth lag with fluid spring lerp, turns Gold on dark bg) */}
+      {/* 2. Luxury Smart-Card Cursor with Gold Border & EMV Chip */}
       <div
         ref={ringRef}
-        className="fixed top-0 left-0 -ml-[18px] -mt-[18px] will-change-transform"
+        className="fixed top-0 left-0 -ml-[22px] -mt-[14px] will-change-transform"
         style={{ transform: "translate3d(-100px, -100px, 0)" }}
       >
         <div
-          className={`rounded-full border transition-all duration-300 ease-out flex items-center justify-center ${
+          className={`relative w-[44px] h-[28px] rounded-[6px] border-[1.5px] transition-all duration-300 ease-out flex items-center justify-between px-1.5 backdrop-blur-[1px] ${
             isHovered
-              ? "w-12 h-12 -ml-[6px] -mt-[6px] border-[#F59E0B] bg-[#F59E0B]/15 shadow-[0_0_24px_rgba(245,158,11,0.35)] scale-110"
+              ? "border-[#F59E0B] bg-[#F59E0B]/20 shadow-[0_0_24px_rgba(245,158,11,0.5)] scale-120"
               : isClicked
-              ? isOnDarkBg
-                ? "w-9 h-9 border-[#FBBF24] bg-[#FBBF24]/20 scale-90 shadow-[0_0_14px_rgba(251,191,36,0.4)]"
-                : "w-9 h-9 border-black/80 bg-black/10 scale-90"
+              ? "border-[#FBBF24] bg-[#FBBF24]/25 shadow-[0_0_16px_rgba(251,191,36,0.5)] scale-90"
               : isOnDarkBg
-              ? "w-9 h-9 border-[#F59E0B]/85 bg-[#F59E0B]/10 shadow-[0_0_18px_rgba(245,158,11,0.3)]"
-              : "w-9 h-9 border-black/40 bg-transparent"
+              ? "border-[#F59E0B] bg-black/35 shadow-[0_0_18px_rgba(245,158,11,0.38)] scale-100"
+              : "border-[#D97706] bg-white/45 shadow-[0_0_14px_rgba(245,158,11,0.3)] scale-100"
           }`}
-        />
+        >
+          {/* Detailed Gold EMV Smart-Card Chip */}
+          <svg
+            width="11"
+            height="9"
+            viewBox="0 0 14 11"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="shrink-0"
+          >
+            <rect
+              x="0.75"
+              y="0.75"
+              width="12.5"
+              height="9.5"
+              rx="2"
+              fill="#F59E0B"
+              fillOpacity="0.35"
+              stroke="#F59E0B"
+              strokeWidth="1.2"
+            />
+            <line x1="4.8" y1="0.8" x2="4.8" y2="10.2" stroke="#F59E0B" strokeWidth="0.9" />
+            <line x1="9.2" y1="0.8" x2="9.2" y2="10.2" stroke="#F59E0B" strokeWidth="0.9" />
+            <line x1="0.8" y1="5.5" x2="4.8" y2="5.5" stroke="#F59E0B" strokeWidth="0.9" />
+            <line x1="9.2" y1="5.5" x2="13.2" y2="5.5" stroke="#F59E0B" strokeWidth="0.9" />
+          </svg>
+
+          {/* Subtle Gold Contactless NFC Waves */}
+          <svg
+            width="7"
+            height="9"
+            viewBox="0 0 8 10"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="shrink-0 opacity-85"
+          >
+            <path
+              d="M1.5 3.3C2.4 4.2 2.4 5.8 1.5 6.7"
+              stroke="#F59E0B"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+            />
+            <path
+              d="M3.7 2C5.2 3.6 5.2 6.4 3.7 8"
+              stroke="#F59E0B"
+              strokeWidth="1.1"
+              strokeLinecap="round"
+            />
+          </svg>
+        </div>
       </div>
     </div>
   );

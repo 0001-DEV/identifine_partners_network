@@ -32,16 +32,16 @@ const BUSINESS_OPPORTUNITIES = [
     title: "XTREME CARDZ",
     badge: "Card Product Partnership",
     desc: "Premium card products, metal cards, employee identification and smart NFC solutions.",
-    logoLight: "/xtreme-cardz-icon.png",
-    logoDark: "/xtreme-cardz-icon.png",
+    logoLight: "/xtreme-cardz-icon.webp",
+    logoDark: "/xtreme-cardz-icon.webp",
   },
   {
     id: "Identifine",
     title: "IDENTIFINE",
     badge: "Identity Solutions Partnership",
     desc: "Identity strategy, consultation, design and organisational identity solutions.",
-    logoLight: "/identifine-icon.png",
-    logoDark: "/identifine-icon.png",
+    logoLight: "/identifine-icon.webp",
+    logoDark: "/identifine-icon.webp",
   },
   {
     id: "Xtreme Cr8tivity (CR8)",
@@ -425,7 +425,7 @@ export function NeumorphicAuthScreen({
       {/* Clean lightweight top-left Identifine emblem (no heavy blur shadows) */}
       <div className="pointer-events-none absolute top-4 left-4 sm:top-6 sm:left-6 z-10">
         <img
-          src="/identifine-icon.png"
+          src="/identifine-icon.webp"
           alt="Identifine"
           className="h-8 sm:h-10 w-auto object-contain opacity-90"
         />

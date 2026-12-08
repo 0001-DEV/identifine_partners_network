@@ -65,29 +65,17 @@ export default function FAQPage() {
 
       <main className="flex-1">
         {/* =========================================================================
-            1. HERO: FREQUENTLY ASKED QUESTIONS (EXACT MATCH TO MOCKUP)
+            1. HERO: FREQUENTLY ASKED QUESTIONS
            ========================================================================= */}
-        <section style={{ backgroundColor: "#000000" }} className="py-16 md:py-20 border-b border-white/10 relative overflow-hidden">
-          <div className="mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-              {/* Left Title */}
-              <div className="space-y-3">
-                <h1 className="text-4xl sm:text-6xl md:text-7xl font-normal text-white tracking-tight leading-[1.05]">
-                  Frequently Asked Questions
-                </h1>
-                <p className="text-sm sm:text-base text-white font-medium">
-                  Get answers to common questions about the Identifine, Xtreme Cardz, and Xtreme Cr8tivity Partner Network.
-                </p>
-              </div>
-
-              {/* Right Hero Graphic: 3D Speech bubbles with question mark */}
-              <div className="flex justify-center md:justify-end">
-                <img
-                  src="/images/products/faq-speech-bubbles.png"
-                  alt="Frequently Asked Questions"
-                  className="max-h-[180px] w-auto object-contain drop-shadow-2xl"
-                />
-              </div>
+        <section data-dark="true" style={{ backgroundColor: "#000000" }} className="py-16 md:py-20 border-b border-white/10 relative overflow-hidden">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 text-center">
+            <div className="space-y-3">
+              <h1 className="text-4xl sm:text-6xl md:text-7xl font-normal text-white tracking-tight leading-[1.05]">
+                Frequently Asked Questions
+              </h1>
+              <p className="text-sm sm:text-base text-white/90 font-medium max-w-2xl mx-auto">
+                Get answers to common questions about the Identifine, Xtreme Cardz, and Xtreme Cr8tivity Partner Network.
+              </p>
             </div>
           </div>
         </section>

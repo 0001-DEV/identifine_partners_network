@@ -286,10 +286,6 @@ export function SitePreloader({ onGlideStart, onComplete }: SitePreloaderProps) 
         >
           {WORDS.map((word, i) => {
             const isVisible = i <= lineIndex;
-            const showCursor =
-              phase === "typing" &&
-              i === lineIndex &&
-              charIndex < word.length;
             const currentTyped =
               i < lineIndex ? word : i === lineIndex ? word.slice(0, charIndex) : "";
 
@@ -306,10 +302,7 @@ export function SitePreloader({ onGlideStart, onComplete }: SitePreloaderProps) 
                   style={{ color: "#FFFFFF", opacity: 1 }}
                   className="inline-block font-bold sm:font-extrabold tracking-tight leading-[1.12] text-3xl sm:text-5xl md:text-6xl lg:text-7xl text-white select-none"
                 >
-                  {currentTyped || word}
-                  {showCursor && (
-                    <span className="inline-block w-[3.5px] sm:w-[4px] h-[0.75em] bg-white ml-2 align-baseline animate-pulse shadow-[0_0_8px_#ffffff]" />
-                  )}
+                  {currentTyped || "\u00A0"}
                 </span>
               </div>
             );

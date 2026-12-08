@@ -7,7 +7,6 @@ import { MarketingFooter } from "@/components/MarketingFooter";
 import {
   DollarSign,
   ArrowRight,
-  ShieldCheck,
   FileText,
   Landmark,
   Zap,
@@ -62,15 +61,25 @@ export default function PricingEarningsPage() {
 
       <main className="flex-1">
         {/* =========================================================================
-            1. HERO: EARNINGS & COMMISSION (7.5%)
+            1. HERO: EARNINGS & COMMISSION
            ========================================================================= */}
-        <section className="py-16 md:py-20 border-b border-white/10 bg-[#121214] relative overflow-hidden">
+        <section
+          data-dark="true"
+          style={{ backgroundColor: "#000000" }}
+          className="py-16 md:py-20 border-b border-white/10 bg-black text-white relative overflow-hidden"
+        >
           <div className="mx-auto max-w-5xl px-4 sm:px-6 text-center">
             <div className="space-y-3">
-              <h1 className="text-4xl sm:text-6xl md:text-7xl font-normal text-white tracking-tight leading-[1.05]">
+              <h1
+                style={{ color: "#FFFFFF" }}
+                className="text-4xl sm:text-6xl md:text-7xl font-normal text-white tracking-tight leading-[1.05]"
+              >
                 Partner Rewards
               </h1>
-              <p className="text-sm sm:text-base text-neutral-300 font-medium max-w-2xl mx-auto">
+              <p
+                style={{ color: "#FFFFFF" }}
+                className="text-sm sm:text-base text-white/90 font-medium max-w-2xl mx-auto"
+              >
                 Commission and commercial terms across Xtreme Cardz, Identifine, and Xtreme Cr8tivity (CR8).
               </p>
             </div>
@@ -382,7 +391,7 @@ export default function PricingEarningsPage() {
         </section>
 
         {/* =========================================================================
-            5. HOW YOU GET PAID (3 STEPS + PAYSTACK BADGE)
+            5. HOW YOU GET PAID (3 STEPS)
            ========================================================================= */}
         <section className="py-16 md:py-24 bg-[#F8F9FA] text-neutral-900 border-b border-neutral-300/60">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 space-y-12">
@@ -422,35 +431,31 @@ export default function PricingEarningsPage() {
                 </p>
               </div>
             </div>
-
-            {/* Paystack Security Badge */}
-            <div className="max-w-2xl mx-auto rounded-2xl bg-neutral-950 text-white p-5 flex items-center gap-4 shadow-xl">
-              <div className="h-10 w-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0 text-[#F59E0B]">
-                <ShieldCheck className="w-6 h-6" />
-              </div>
-              <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
-                Withdrawals are processed securely via Paystack, with your safety and convenience in mind.
-              </p>
-            </div>
           </div>
         </section>
 
         {/* Quick CTA */}
-        <section className="bg-[#121214] py-12 px-4 sm:px-6 text-center">
+        <section className="bg-white py-12 px-4 sm:px-6 text-center border-t border-neutral-200">
           <div className="mx-auto max-w-4xl space-y-4">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-normal text-white tracking-tight leading-[1.05]">
+            <h2
+              style={{ color: "#000000" }}
+              className="text-3xl sm:text-4xl md:text-5xl font-normal text-black tracking-tight leading-[1.05]"
+            >
               Ready to Start Earning?
             </h2>
-            <p className="text-xs sm:text-sm text-neutral-400">
-              Join thousands of professionals introducing luxury NFC smart cards in Nigeria.
+            <p
+              style={{ color: "#000000" }}
+              className="text-xs sm:text-sm text-black"
+            >
+              Join professionals introducing Xtreme Cardz, Identifine, and Xtreme Cr8tivity (CR8) solutions.
             </p>
             <div className="pt-2">
               <Link
                 href="/portal?tab=register"
                 style={{ backgroundColor: "#000000", color: "#FFFFFF" }}
-                className="inline-flex items-center gap-2 rounded-full bg-black hover:bg-neutral-800 text-white border border-white/20 px-8 py-3.5 text-xs font-black shadow-lg transition hover:scale-105"
+                className="inline-flex items-center gap-2 rounded-full bg-black hover:bg-neutral-800 text-white border border-black px-8 py-3.5 text-xs font-black shadow-lg transition hover:scale-105"
               >
-                <span>Become an Affiliate</span>
+                <span>Become a Partner</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
