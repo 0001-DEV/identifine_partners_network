@@ -188,3 +188,29 @@ export async function sendPasswordResetOtpEmail(params: {
     html,
   });
 }
+
+export async function sendSignupVerificationOtpEmail(params: {
+  to: string;
+  name: string;
+  otp: string;
+}) {
+  const { to, name, otp } = params;
+  const html = wrapEmail(
+    "Verify Your Partner Email",
+    `
+      <p>Hello <strong>${name}</strong>,</p>
+      <p>Welcome to the <strong>Identifine Partner Network</strong>! Enter the 6-digit verification code below to confirm your email address and activate your partner application:</p>
+      <div style="margin:22px 0; padding:20px; border-radius:14px; background:#f7f7f5; border:2px solid #F59E0B; text-align:center;">
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.16em; color:#6b7280; font-weight:700;">Email Verification Code</div>
+        <div style="font-size:34px; font-weight:900; letter-spacing:0.25em; color:#000000; margin-top:8px; font-family:monospace;">${otp}</div>
+        <div style="font-size:12px; color:#6b7280; margin-top:8px;">Expires in <strong>10 minutes</strong>. Do not share this code with anyone.</div>
+      </div>
+      <p style="font-size:13px; color:#6b7280;">If you did not apply to join the Identifine Partner Network, you can safely ignore this email.</p>
+    `
+  );
+  return sendTransactionalEmail({
+    to,
+    subject: `${otp} is your Identifine Partner Network verification code`,
+    html,
+  });
+}

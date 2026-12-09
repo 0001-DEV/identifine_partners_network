@@ -126,6 +126,8 @@ export function NeumorphicAuthScreen({
   const [networkDescription, setNetworkDescription] = useState<string>("");
   const [applicationPending, setApplicationPending] = useState<boolean>(false);
   const [submittedPartnerCode, setSubmittedPartnerCode] = useState<string>("");
+  const [signupOtpStep, setSignupOtpStep] = useState<boolean>(false);
+  const [signupOtp, setSignupOtp] = useState<string>("");
 
   // Forgot Password Fields (2-Step 6-Digit Email OTP)
   const [resetEmail, setResetEmail] = useState<string>("");
@@ -200,10 +202,57 @@ export function NeumorphicAuthScreen({
     }
   };
 
+  const handleRequestSignupOtp = async () => {
+    setError("");
+    setInfoNotice("");
+    setLoading(true);
+    try {
+      const otpRes = await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "REQUEST_SIGNUP_OTP",
+          name: name.trim(),
+          email: email.trim(),
+          password,
+        }),
+      });
+      const otpData = await otpRes.json();
+      if (!otpRes.ok) {
+        setError(otpData.error || "Could not send verification code.");
+        setLoading(false);
+        return false;
+      }
+      if (otpData.skippedEmail) {
+        return "SKIPPED";
+      }
+      setSignupOtpStep(true);
+      setInfoNotice(
+        otpData.message ||
+          `A 6-digit verification code has been sent to ${email.trim()}. Check your inbox (and spam folder).`
+      );
+      setLoading(false);
+      return true;
+    } catch {
+      setError("Network error while sending verification code. Please try again.");
+      setLoading(false);
+      return false;
+    }
+  };
+
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setInfoNotice("");
+
+    // For new partner signup, send & verify 6-digit Email OTP first
+    if (mode === "REGISTER" && !signupOtpStep) {
+      const otpOutcome = await handleRequestSignupOtp();
+      if (otpOutcome !== "SKIPPED") {
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
@@ -219,6 +268,7 @@ export function NeumorphicAuthScreen({
                 email: email.trim(),
                 phone: phone.trim(),
                 password: password || "password123",
+                signupOtp: signupOtp.replace(/\D/g, "").trim(),
                 organization: organization.trim(),
                 profession: profession.trim(),
                 location: location.trim(),
@@ -238,6 +288,8 @@ export function NeumorphicAuthScreen({
       }
 
       if (mode === "REGISTER" && data.user) {
+        setSignupOtpStep(false);
+        setSignupOtp("");
         if (data.pendingApproval) {
           setSubmittedPartnerCode(
             String(data.user.referralCode || "").toUpperCase(),
@@ -1291,24 +1343,113 @@ export function NeumorphicAuthScreen({
                 </button>
               </div>
 
-              {/* Submit Partner Application Button */}
-              <div className="pt-1">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  style={ctaPillStyle}
-                  className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-sm sm:text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-                >
-                  <span>
-                    {loading
-                      ? "Activating Partner Account..."
-                      : "Submit Partner Application"}
-                  </span>
-                  <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
-                    <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
-                  </span>
-                </button>
-              </div>
+              {/* Submit Partner Application Button or Email OTP Verification Step */}
+              {signupOtpStep ? (
+                <div className="space-y-3.5 pt-2">
+                  <div
+                    className={`rounded-2xl border p-4 text-left space-y-1 ${
+                      darkSurface
+                        ? "border-[#F59E0B]/30 bg-[#F59E0B]/10 text-neutral-200"
+                        : "border-amber-200 bg-amber-50/80 text-neutral-800"
+                    }`}
+                  >
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#D97706]">
+                      Verify Your Email Address
+                    </div>
+                    <p className="text-xs leading-relaxed">
+                      Enter the <strong>6-digit code</strong> we sent to{" "}
+                      <span className="font-bold">{email.trim()}</span> to complete
+                      your partner registration.
+                    </p>
+                  </div>
+
+                  <div
+                    style={inputPillStyle}
+                    className="flex items-center gap-3 rounded-[20px] px-4 py-3.5"
+                  >
+                    <ShieldCheck
+                      className={`w-5 h-5 shrink-0 ${
+                        darkSurface ? "text-[#F59E0B]" : "text-[#D97706]"
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      required
+                      maxLength={6}
+                      placeholder="Enter 6-Digit Email Code"
+                      value={signupOtp}
+                      onChange={(e) =>
+                        setSignupOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                      }
+                      className={`w-full bg-transparent text-sm font-mono font-bold tracking-[0.25em] focus:outline-none ${
+                        darkSurface
+                          ? "text-white placeholder-neutral-400"
+                          : "text-neutral-900 placeholder-neutral-500"
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between px-2 text-xs font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSignupOtpStep(false);
+                        setSignupOtp("");
+                        setError("");
+                        setInfoNotice("");
+                      }}
+                      className={`hover:underline cursor-pointer ${
+                        darkSurface ? "text-neutral-400" : "text-neutral-600"
+                      }`}
+                    >
+                      &larr; Edit Details
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => handleRequestSignupOtp()}
+                      className="text-[#D97706] hover:underline cursor-pointer disabled:opacity-50"
+                    >
+                      Resend 6-Digit Code
+                    </button>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={loading || signupOtp.length !== 6}
+                    style={ctaPillStyle}
+                    className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-sm sm:text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                  >
+                    <span>
+                      {loading
+                        ? "Verifying & Activating..."
+                        : "Verify Email & Complete Signup"}
+                    </span>
+                    <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
+                      <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
+                    </span>
+                  </button>
+                </div>
+              ) : (
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    style={ctaPillStyle}
+                    className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-sm sm:text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                  >
+                    <span>
+                      {loading
+                        ? "Sending Verification Code..."
+                        : "Submit Partner Application"}
+                    </span>
+                    <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
+                      <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
+                    </span>
+                  </button>
+                </div>
+              )}
             </form>
           )
         ) : (

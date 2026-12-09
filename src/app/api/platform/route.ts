@@ -32,6 +32,7 @@ import {
   sendCommissionCreditedEmail,
   sendPayoutCompletedEmail,
   sendPasswordResetOtpEmail,
+  sendSignupVerificationOtpEmail,
 } from "@/lib/email";
 
 export async function GET(req: NextRequest) {
@@ -154,6 +155,71 @@ export async function POST(req: NextRequest) {
       return clearSessionCookie(res);
     }
 
+    // 0B. REQUEST 6-DIGIT EMAIL VERIFICATION OTP FOR NEW PARTNER SIGNUP
+    if (action === "REQUEST_SIGNUP_OTP") {
+      const rl = checkRateLimit(`signup-otp:${clientIp}`, 8, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many verification requests. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
+
+      const name = String(body.name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const password = String(body.password || "").trim();
+
+      if (!name || !email || !email.includes("@")) {
+        return NextResponse.json(
+          { error: "Please enter a valid full name and email address." },
+          { status: 400 }
+        );
+      }
+      if (password.length < 4) {
+        return NextResponse.json(
+          { error: "Please choose a password of at least 4 characters." },
+          { status: 400 }
+        );
+      }
+
+      const existing = db.users.find((u) => u.email.toLowerCase() === email);
+      if (existing) {
+        return NextResponse.json(
+          { error: "An account with this email already exists. Please sign in." },
+          { status: 400 }
+        );
+      }
+
+      // If Resend is not configured (e.g. local dev), let client proceed directly to signup
+      if (!process.env.RESEND_API_KEY) {
+        return NextResponse.json({ success: true, skippedEmail: true });
+      }
+
+      const otp = String(crypto.randomInt(100000, 1000000));
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      const otpKey = `signup:${email}`;
+      await savePasswordResetOtp(otpKey, hashPassword(otp), expiresAt);
+
+      const emailResult = await sendSignupVerificationOtpEmail({
+        to: email,
+        name,
+        otp,
+      });
+
+      if (!emailResult.sent) {
+        await deletePasswordResetOtp(otpKey);
+        return NextResponse.json(
+          { error: "Could not send verification email right now. Please check your email address and try again." },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `A 6-digit verification code has been sent to ${email}. Enter it below to complete your signup.`,
+      });
+    }
+
     // 1. REGISTER NEW PARTNER ACCOUNT
     if (action === "REGISTER_AFFILIATE") {
       const rl = checkRateLimit(`signup:${clientIp}`, 10, 15 * 60 * 1000);
@@ -164,7 +230,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      const { name, email, phone, password, bankName, accountNumber, accountName } = body;
+      const { name, email, phone, password, bankName, accountNumber, accountName, signupOtp } = body;
       if (!name || !email) {
         return NextResponse.json(
           { error: "Name and Email are required." },
@@ -178,14 +244,56 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const normalizedEmail = String(email).trim().toLowerCase();
       const existing = db.users.find(
-        (u) => u.email.toLowerCase() === email.trim().toLowerCase()
+        (u) => u.email.toLowerCase() === normalizedEmail
       );
       if (existing) {
         return NextResponse.json(
           { error: "An account with this email already exists. Please sign in." },
           { status: 400 }
         );
+      }
+
+      // Enforce 6-digit Email OTP verification whenever Resend is active
+      if (process.env.RESEND_API_KEY) {
+        const cleanOtp = String(signupOtp || "").replace(/\D/g, "").trim();
+        if (cleanOtp.length !== 6) {
+          return NextResponse.json(
+            { error: "Please enter the 6-digit verification code sent to your email." },
+            { status: 400 }
+          );
+        }
+        const otpKey = `signup:${normalizedEmail}`;
+        const record = await getPasswordResetOtp(otpKey);
+        if (!record) {
+          return NextResponse.json(
+            { error: "Verification code not found. Please request a new 6-digit code." },
+            { status: 400 }
+          );
+        }
+        if (new Date(record.expiresAt).getTime() < Date.now()) {
+          await deletePasswordResetOtp(otpKey);
+          return NextResponse.json(
+            { error: "Your verification code has expired. Please request a new code." },
+            { status: 400 }
+          );
+        }
+        if (record.attempts >= 5) {
+          await deletePasswordResetOtp(otpKey);
+          return NextResponse.json(
+            { error: "Too many incorrect codes. Please request a fresh 6-digit code." },
+            { status: 429 }
+          );
+        }
+        if (!verifyPassword(cleanOtp, record.otpHash)) {
+          await incrementOtpAttempts(otpKey);
+          return NextResponse.json(
+            { error: "Invalid 6-digit verification code. Please check your email and try again." },
+            { status: 401 }
+          );
+        }
+        await deletePasswordResetOtp(otpKey);
       }
 
       const cleanBase = name
