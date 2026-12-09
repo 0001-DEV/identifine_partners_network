@@ -373,7 +373,7 @@ export default function SystemGuidePage() {
                     6
                   </span>
                   <h3 className="text-base sm:text-lg font-extrabold text-black">
-                    Direct Bank Payout to the Partner (Within 3 Working Hours)
+                    Direct Bank Payout to the Partner (Within 24 Hours)
                   </h3>
                 </div>
                 <ul className="space-y-2 text-sm sm:text-base font-medium text-neutral-800 list-disc pl-6">
@@ -386,7 +386,7 @@ export default function SystemGuidePage() {
                     <strong className="font-extrabold text-black">
                       Admin Portal → Withdrawals
                     </strong>{" "}
-                    (credited within 3 working hours).
+                    (credited within 24 hours).
                   </li>
                   <li>
                     Admin clicks{" "}

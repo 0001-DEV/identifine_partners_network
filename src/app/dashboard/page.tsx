@@ -434,7 +434,7 @@ export default function AffiliateDashboardPage() {
       setFormSuccess(
         `Withdrawal of ${currency}${Number(
           withdrawAmount,
-        ).toLocaleString()} requested! Your bank account will be credited within 3 working hours.`,
+        ).toLocaleString()} requested! Your bank account will be credited within 24 hours.`,
       );
       setTimeout(() => setFormSuccess(""), 6000);
       loadDashboard();
@@ -1174,8 +1174,8 @@ export default function AffiliateDashboardPage() {
                 >
                 {filteredWithdrawals.length === 0 ? (
                   <p className="py-12 text-center text-xs text-neutral-500">
-                    No withdrawal history yet. Approved payouts settle within 3
-                    working hours.
+                    No withdrawal history yet. Approved payouts settle within 24
+                    hours.
                   </p>
                 ) : (
                   <div className="divide-y divide-neutral-500/45">
@@ -1498,7 +1498,7 @@ export default function AffiliateDashboardPage() {
               <div className="rounded-xl border border-neutral-300 bg-white/80 px-3.5 py-2.5 text-[11px] text-neutral-600 text-center">
                 ⚡ Your nominated bank account will be credited{" "}
                 <strong className="text-neutral-900">
-                  within 3 working hours
+                  within 24 hours
                 </strong>{" "}
                 of submitting your withdrawal request.
               </div>
