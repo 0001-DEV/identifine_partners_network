@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   getDb,
@@ -9,6 +10,12 @@ import {
   Withdrawal,
   InvoiceItem,
 } from "@/lib/db";
+import {
+  savePasswordResetOtp,
+  getPasswordResetOtp,
+  incrementOtpAttempts,
+  deletePasswordResetOtp,
+} from "@/lib/postgres";
 import {
   hashPassword,
   isPasswordHashed,
@@ -24,6 +31,7 @@ import {
   sendPartnerWelcomeEmail,
   sendCommissionCreditedEmail,
   sendPayoutCompletedEmail,
+  sendPasswordResetOtpEmail,
 } from "@/lib/email";
 
 export async function GET(req: NextRequest) {
@@ -293,7 +301,144 @@ export async function POST(req: NextRequest) {
       return attachSessionCookie(res, user);
     }
 
-    // 2B. SELF-SERVICE FORGOT PASSWORD RESET (EMAIL + PHONE VERIFICATION, RATE-LIMITED)
+    // 2B-1. REQUEST 6-DIGIT EMAIL OTP FOR FORGOT PASSWORD
+    if (action === "REQUEST_PASSWORD_OTP") {
+      const rl = checkRateLimit(`otp-req:${clientIp}`, 5, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many code requests. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      if (!email || !email.includes("@")) {
+        return NextResponse.json(
+          { error: "Please enter a valid registered email address." },
+          { status: 400 }
+        );
+      }
+
+      const user = db.users.find(
+        (u) => u.email.toLowerCase() === email && u.role !== "ADMIN"
+      );
+      if (!user) {
+        return NextResponse.json(
+          { error: "No partner account was found with that email address." },
+          { status: 404 }
+        );
+      }
+
+      const otp = String(crypto.randomInt(100000, 1000000));
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      await savePasswordResetOtp(email, hashPassword(otp), expiresAt);
+
+      const emailResult = await sendPasswordResetOtpEmail({
+        to: user.email,
+        name: user.name,
+        otp,
+      });
+
+      if (emailResult.skipped) {
+        await deletePasswordResetOtp(email);
+        return NextResponse.json(
+          {
+            error:
+              "Automated email reset is not activated yet (RESEND_API_KEY not set). Please contact Identifine Support on WhatsApp to reset your password.",
+          },
+          { status: 503 }
+        );
+      }
+
+      if (!emailResult.sent) {
+        await deletePasswordResetOtp(email);
+        return NextResponse.json(
+          {
+            error:
+              "We could not deliver the reset email right now. Please try again or contact Identifine Support on WhatsApp.",
+          },
+          { status: 502 }
+        );
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: "A 6-digit verification code has been sent to your email. It expires in 10 minutes.",
+      });
+    }
+
+    // 2B-2. VERIFY 6-DIGIT EMAIL OTP & SET NEW PASSWORD
+    if (action === "VERIFY_PASSWORD_OTP") {
+      const rl = checkRateLimit(`otp-verify:${clientIp}`, 10, 15 * 60 * 1000);
+      if (!rl.allowed) {
+        return NextResponse.json(
+          { error: `Too many verification attempts. Please try again in ${rl.retryAfterSec}s.` },
+          { status: 429 }
+        );
+      }
+
+      const email = String(body.email || "").trim().toLowerCase();
+      const otp = String(body.otp || "").replace(/\D/g, "").trim();
+      const newPassword = String(body.newPassword || "").trim();
+
+      if (!email || otp.length !== 6 || newPassword.length < 4) {
+        return NextResponse.json(
+          { error: "Please enter your email, the 6-digit code, and a new password (at least 4 characters)." },
+          { status: 400 }
+        );
+      }
+
+      const record = await getPasswordResetOtp(email);
+      if (!record) {
+        return NextResponse.json(
+          { error: "No active reset code found. Please request a new 6-digit code." },
+          { status: 400 }
+        );
+      }
+
+      if (new Date(record.expiresAt).getTime() < Date.now()) {
+        await deletePasswordResetOtp(email);
+        return NextResponse.json(
+          { error: "This verification code has expired. Please request a new code." },
+          { status: 400 }
+        );
+      }
+
+      if (record.attempts >= 5) {
+        await deletePasswordResetOtp(email);
+        return NextResponse.json(
+          { error: "Too many wrong attempts. Please request a fresh 6-digit code." },
+          { status: 429 }
+        );
+      }
+
+      if (!verifyPassword(otp, record.otpHash)) {
+        await incrementOtpAttempts(email);
+        return NextResponse.json(
+          { error: "Invalid 6-digit verification code. Please check your email and try again." },
+          { status: 401 }
+        );
+      }
+
+      const user = db.users.find(
+        (u) => u.email.toLowerCase() === email && u.role !== "ADMIN"
+      );
+      if (!user) {
+        await deletePasswordResetOtp(email);
+        return NextResponse.json({ error: "Partner account not found." }, { status: 404 });
+      }
+
+      user.password = hashPassword(newPassword);
+      await saveDb(db);
+      await deletePasswordResetOtp(email);
+
+      return NextResponse.json({
+        success: true,
+        message: "Password updated successfully! Sign in with your new password.",
+      });
+    }
+
+    // 2B. SELF-SERVICE FORGOT PASSWORD RESET (LEGACY COMPAT)
     if (action === "RESET_PASSWORD_SELF") {
       const rl = checkRateLimit(`reset:${clientIp}`, 8, 15 * 60 * 1000);
       if (!rl.allowed) {

@@ -112,6 +112,13 @@ const SCHEMA_STATEMENTS = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     processed_at TIMESTAMPTZ
   )`,
+  `CREATE TABLE IF NOT EXISTS password_reset_otps (
+    email TEXT PRIMARY KEY,
+    otp_hash TEXT NOT NULL,
+    expires_at TIMESTAMPTZ NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
   `CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))`,
   `CREATE INDEX IF NOT EXISTS idx_users_referral_code_lower ON users (LOWER(referral_code))`,
   `CREATE INDEX IF NOT EXISTS idx_referrals_affiliate_id ON referrals (affiliate_id)`,
@@ -537,4 +544,97 @@ export async function saveDbToPostgres(data: DatabaseSchema): Promise<void> {
 
   // Execute everything in a single atomic HTTPS transaction over port 443!
   await sql.transaction(queries);
+}
+
+// =========================================================================
+// PASSWORD RESET OTP STORAGE (POSTGRES + IN-MEMORY FALLBACK)
+// =========================================================================
+export interface PasswordResetOtpRecord {
+  email: string;
+  otpHash: string;
+  expiresAt: string;
+  attempts: number;
+}
+
+const memoryOtpStore = new Map<string, PasswordResetOtpRecord>();
+
+export async function savePasswordResetOtp(
+  email: string,
+  otpHash: string,
+  expiresAtIso: string
+): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  if (!isPostgresConfigured()) {
+    memoryOtpStore.set(normalized, {
+      email: normalized,
+      otpHash,
+      expiresAt: expiresAtIso,
+      attempts: 0,
+    });
+    return;
+  }
+  await ensureSchema();
+  const sql = getSql();
+  await sql.query(
+    `INSERT INTO password_reset_otps (email, otp_hash, expires_at, attempts, created_at)
+     VALUES ($1, $2, $3, 0, NOW())
+     ON CONFLICT (email) DO UPDATE SET
+       otp_hash = EXCLUDED.otp_hash,
+       expires_at = EXCLUDED.expires_at,
+       attempts = 0,
+       created_at = NOW()`,
+    [normalized, otpHash, expiresAtIso]
+  );
+}
+
+export async function getPasswordResetOtp(
+  email: string
+): Promise<PasswordResetOtpRecord | null> {
+  const normalized = email.trim().toLowerCase();
+  if (!isPostgresConfigured()) {
+    return memoryOtpStore.get(normalized) || null;
+  }
+  await ensureSchema();
+  const sql = getSql();
+  const rows = (await sql.query(
+    `SELECT email, otp_hash, expires_at, attempts FROM password_reset_otps WHERE email = $1`,
+    [normalized]
+  )) as any[];
+  if (!rows || rows.length === 0) return null;
+  const row = rows[0];
+  return {
+    email: row.email,
+    otpHash: row.otp_hash,
+    expiresAt:
+      row.expires_at instanceof Date
+        ? row.expires_at.toISOString()
+        : String(row.expires_at),
+    attempts: Number(row.attempts || 0),
+  };
+}
+
+export async function incrementOtpAttempts(email: string): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  if (!isPostgresConfigured()) {
+    const rec = memoryOtpStore.get(normalized);
+    if (rec) rec.attempts += 1;
+    return;
+  }
+  await ensureSchema();
+  const sql = getSql();
+  await sql.query(
+    `UPDATE password_reset_otps SET attempts = attempts + 1 WHERE email = $1`,
+    [normalized]
+  );
+}
+
+export async function deletePasswordResetOtp(email: string): Promise<void> {
+  const normalized = email.trim().toLowerCase();
+  if (!isPostgresConfigured()) {
+    memoryOtpStore.delete(normalized);
+    return;
+  }
+  await ensureSchema();
+  const sql = getSql();
+  await sql.query(`DELETE FROM password_reset_otps WHERE email = $1`, [normalized]);
 }

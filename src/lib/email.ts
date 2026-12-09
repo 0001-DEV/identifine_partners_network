@@ -162,3 +162,29 @@ export async function sendPayoutCompletedEmail(params: {
     html,
   });
 }
+
+export async function sendPasswordResetOtpEmail(params: {
+  to: string;
+  name: string;
+  otp: string;
+}) {
+  const { to, name, otp } = params;
+  const html = wrapEmail(
+    "Your Password Reset Code",
+    `
+      <p>Hello <strong>${name}</strong>,</p>
+      <p>Use the 6-digit verification code below to reset your Identifine Partner Network password:</p>
+      <div style="margin:22px 0; padding:20px; border-radius:14px; background:#f7f7f5; border:2px solid #F59E0B; text-align:center;">
+        <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.16em; color:#6b7280; font-weight:700;">6-Digit Verification Code</div>
+        <div style="font-size:34px; font-weight:900; letter-spacing:0.25em; color:#000000; margin-top:8px; font-family:monospace;">${otp}</div>
+        <div style="font-size:12px; color:#6b7280; margin-top:8px;">Expires in <strong>10 minutes</strong>. Do not share this code with anyone.</div>
+      </div>
+      <p style="font-size:13px; color:#6b7280;">If you did not request a password reset, you can safely ignore this email.</p>
+    `
+  );
+  return sendTransactionalEmail({
+    to,
+    subject: `${otp} is your Identifine Partner Network reset code`,
+    html,
+  });
+}

@@ -22,6 +22,7 @@ import {
   Briefcase,
   MapPin,
   FileText,
+  ShieldCheck,
 } from "lucide-react";
 
 export type AuthMode = "LOGIN" | "REGISTER" | "REFEREE" | "FORGOT";
@@ -126,9 +127,10 @@ export function NeumorphicAuthScreen({
   const [applicationPending, setApplicationPending] = useState<boolean>(false);
   const [submittedPartnerCode, setSubmittedPartnerCode] = useState<string>("");
 
-  // Forgot Password Fields
+  // Forgot Password Fields (2-Step 6-Digit Email OTP)
   const [resetEmail, setResetEmail] = useState<string>("");
-  const [resetPhone, setResetPhone] = useState<string>("");
+  const [resetOtp, setResetOtp] = useState<string>("");
+  const [resetStep, setResetStep] = useState<1 | 2>(1);
   const [resetNewPassword, setResetNewPassword] = useState<string>("");
 
   const toggleBusinessInterest = (id: string) => {
@@ -309,10 +311,45 @@ export function NeumorphicAuthScreen({
     setError("");
     setInfoNotice("");
     setResetEmail(email);
+    setResetOtp("");
+    setResetNewPassword("");
+    setResetStep(1);
     setMode("FORGOT");
   };
 
-  const handleResetPasswordSubmit = async (e: React.FormEvent) => {
+  const handleRequestPasswordOtp = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    setError("");
+    setInfoNotice("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/platform", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "REQUEST_PASSWORD_OTP",
+          email: resetEmail.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || "Unable to send verification code.");
+        setLoading(false);
+        return;
+      }
+      setResetStep(2);
+      setInfoNotice(
+        data.message ||
+          "A 6-digit verification code has been sent to your email. Check your inbox (and spam folder)."
+      );
+    } catch {
+      setError("Network error while sending code. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyPasswordOtp = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setInfoNotice("");
@@ -322,22 +359,23 @@ export function NeumorphicAuthScreen({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "RESET_PASSWORD_SELF",
+          action: "VERIFY_PASSWORD_OTP",
           email: resetEmail.trim(),
-          phone: resetPhone.trim(),
+          otp: resetOtp.replace(/\D/g, "").trim(),
           newPassword: resetNewPassword.trim(),
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Unable to reset password.");
+        setError(data.error || "Unable to verify code.");
         setLoading(false);
         return;
       }
       setEmail(resetEmail.trim());
       setPassword("");
-      setResetPhone("");
+      setResetOtp("");
       setResetNewPassword("");
+      setResetStep(1);
       setMode("LOGIN");
       setInfoNotice("Password updated! Sign in below with your new password.");
     } catch {
@@ -670,9 +708,12 @@ export function NeumorphicAuthScreen({
           )
         ) : mode === "FORGOT" ? (
           <form
-            onSubmit={handleResetPasswordSubmit}
+            onSubmit={
+              resetStep === 1 ? handleRequestPasswordOtp : handleVerifyPasswordOtp
+            }
             className="mt-6 w-full space-y-3.5"
           >
+            {/* Step 1: Enter Email to receive 6-digit OTP */}
             <div
               style={inputPillStyle}
               className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
@@ -685,10 +726,13 @@ export function NeumorphicAuthScreen({
               <input
                 type="email"
                 required
+                readOnly={resetStep === 2}
                 placeholder="Registered Email Address"
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
                 className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                  resetStep === 2 ? "opacity-75" : ""
+                } ${
                   darkSurface
                     ? "text-white placeholder-neutral-400"
                     : "text-neutral-900 placeholder-neutral-500"
@@ -696,68 +740,101 @@ export function NeumorphicAuthScreen({
               />
             </div>
 
-            <div
-              style={inputPillStyle}
-              className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
-            >
-              <Phone
-                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
-                  darkSurface ? "text-neutral-400" : "text-neutral-500"
-                }`}
-              />
-              <input
-                type="tel"
-                required
-                placeholder="Registered Phone Number"
-                value={resetPhone}
-                onChange={(e) => setResetPhone(e.target.value)}
-                className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
-                  darkSurface
-                    ? "text-white placeholder-neutral-400"
-                    : "text-neutral-900 placeholder-neutral-500"
-                }`}
-              />
-            </div>
+            {resetStep === 2 && (
+              <>
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+                >
+                  <ShieldCheck
+                    className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                      darkSurface ? "text-[#F59E0B]" : "text-[#D97706]"
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    required
+                    maxLength={6}
+                    placeholder="Enter 6-Digit Email Code"
+                    value={resetOtp}
+                    onChange={(e) =>
+                      setResetOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    className={`w-full bg-transparent text-sm font-mono font-bold tracking-[0.25em] focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                </div>
 
-            <div
-              style={inputPillStyle}
-              className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
-            >
-              <Lock
-                className={`w-5 h-5 shrink-0 stroke-[1.9] ${
-                  darkSurface ? "text-neutral-400" : "text-neutral-500"
-                }`}
-              />
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                minLength={4}
-                placeholder="New Password"
-                value={resetNewPassword}
-                onChange={(e) => setResetNewPassword(e.target.value)}
-                className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
-                  darkSurface
-                    ? "text-white placeholder-neutral-400"
-                    : "text-neutral-900 placeholder-neutral-500"
-                }`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className={`shrink-0 transition cursor-pointer ${
-                  darkSurface
-                    ? "text-neutral-400 hover:text-white"
-                    : "text-neutral-500 hover:text-neutral-900"
-                }`}
-              >
-                {showPassword ? (
-                  <Eye className="w-5 h-5 stroke-[1.9]" />
-                ) : (
-                  <EyeOff className="w-5 h-5 stroke-[1.9]" />
-                )}
-              </button>
-            </div>
+                <div
+                  style={inputPillStyle}
+                  className="flex items-center gap-3.5 rounded-[22px] px-5 py-3.5 sm:py-4"
+                >
+                  <Lock
+                    className={`w-5 h-5 shrink-0 stroke-[1.9] ${
+                      darkSurface ? "text-neutral-400" : "text-neutral-500"
+                    }`}
+                  />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={4}
+                    placeholder="New Password"
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    className={`w-full bg-transparent text-sm font-medium focus:outline-none ${
+                      darkSurface
+                        ? "text-white placeholder-neutral-400"
+                        : "text-neutral-900 placeholder-neutral-500"
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className={`shrink-0 transition cursor-pointer ${
+                      darkSurface
+                        ? "text-neutral-400 hover:text-white"
+                        : "text-neutral-500 hover:text-neutral-900"
+                    }`}
+                  >
+                    {showPassword ? (
+                      <Eye className="w-5 h-5 stroke-[1.9]" />
+                    ) : (
+                      <EyeOff className="w-5 h-5 stroke-[1.9]" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between px-2 text-xs font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetStep(1);
+                      setResetOtp("");
+                      setError("");
+                      setInfoNotice("");
+                    }}
+                    className={`hover:underline cursor-pointer ${
+                      darkSurface ? "text-neutral-400" : "text-neutral-600"
+                    }`}
+                  >
+                    Change Email
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => handleRequestPasswordOtp()}
+                    className="text-[#D97706] hover:underline cursor-pointer disabled:opacity-50"
+                  >
+                    Resend 6-Digit Code
+                  </button>
+                </div>
+              </>
+            )}
 
             <div className="pt-1.5">
               <button
@@ -766,7 +843,15 @@ export function NeumorphicAuthScreen({
                 style={ctaPillStyle}
                 className="relative flex h-[54px] sm:h-[58px] w-full items-center justify-center rounded-full border border-neutral-500/40 px-6 text-base font-bold tracking-wide text-white transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-60 cursor-pointer"
               >
-                <span>{loading ? "Resetting..." : "Update Password"}</span>
+                <span>
+                  {loading
+                    ? resetStep === 1
+                      ? "Sending Code..."
+                      : "Verifying..."
+                    : resetStep === 1
+                    ? "Send 6-Digit Code"
+                    : "Verify & Update Password"}
+                </span>
                 <span className="absolute right-2.5 flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/15 shadow-inner">
                   <ArrowRight className="w-4 h-4 text-white stroke-[2.4]" />
                 </span>
@@ -780,7 +865,7 @@ export function NeumorphicAuthScreen({
                   : "border-neutral-300/80 bg-white/60 text-neutral-600"
               }`}
             >
-              <div>Forgot which email or phone number you registered with?</div>
+              <div>Need help accessing your registered email?</div>
               <a
                 href={`https://wa.me/2349030001851?text=${encodeURIComponent(
                   "Hello Identifine Support, I need help recovering my Partner Network account password.",
