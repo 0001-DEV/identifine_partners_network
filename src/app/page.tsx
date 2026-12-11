@@ -606,8 +606,8 @@ export default function HomePage() {
                   <div>
                     <div className="flex items-center justify-end mb-5">
                       <span
-                        style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#F59E0B] text-black border border-[#F59E0B]"
+                        style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#D3A22A] text-black border border-[#D3A22A]"
                       >
                         {biz.tag}
                       </span>
@@ -877,8 +877,8 @@ export default function HomePage() {
             {/* Heading */}
             <div className="text-center mb-14 sm:mb-20">
               <div
-                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                className="inline-flex items-center rounded-full border border-[#F59E0B] bg-[#F59E0B] px-5 py-2 text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-black mb-6 shadow-sm"
+                style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                className="inline-flex items-center rounded-full border border-[#D3A22A] bg-[#D3A22A] px-5 py-2 text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-black mb-6 shadow-sm"
               >
                 <span className="text-black" style={{ color: "#000000" }}>
                   The Partnership Journey
@@ -985,8 +985,8 @@ export default function HomePage() {
               </div>
               <Link
                 href="/how-it-works"
-                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#F59E0B] bg-[#F59E0B] hover:bg-[#FBBF24] text-black px-7 py-3.5 text-sm font-bold transition shadow-md hover:scale-105"
+                style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                className="inline-flex items-center gap-2 rounded-full border border-[#D3A22A] bg-[#D3A22A] hover:bg-[#DFB13E] text-black px-7 py-3.5 text-sm font-bold transition shadow-md hover:scale-105"
               >
                 <span className="text-black" style={{ color: "#000000" }}>
                   Explore How It Works in Full

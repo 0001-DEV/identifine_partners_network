@@ -859,7 +859,7 @@ export default function AffiliateDashboardPage() {
                 >
                   <Bell className="w-4 h-4" />
                   {referrals.length > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F59E0B] px-1 font-mono text-[9px] font-black text-black">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D3A22A] px-1 font-mono text-[9px] font-black text-black">
                       {referrals.length}
                     </span>
                   )}
@@ -946,7 +946,7 @@ export default function AffiliateDashboardPage() {
                             tierCat === "HIGH_MARGIN"
                               ? "bg-purple-600 text-white"
                               : tierCat === "PREMIUM"
-                              ? "bg-[#F59E0B] text-black"
+                              ? "bg-[#D3A22A] text-black"
                               : tierCat === "CUSTOM"
                               ? "bg-blue-600 text-white"
                               : "bg-neutral-200 text-neutral-900";
@@ -1048,7 +1048,7 @@ export default function AffiliateDashboardPage() {
                       tierCat === "HIGH_MARGIN"
                         ? "bg-purple-600 text-white"
                         : tierCat === "PREMIUM"
-                        ? "bg-[#F59E0B] text-black"
+                        ? "bg-[#D3A22A] text-black"
                         : tierCat === "CUSTOM"
                         ? "bg-blue-600 text-white"
                         : "bg-neutral-200 text-neutral-900";

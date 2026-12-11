@@ -28,7 +28,7 @@ export default function SystemGuidePage() {
             <a
               href="/api/guide-pdf"
               download="Identifine_Partner_Network_Guide.pdf"
-              className="inline-flex items-center gap-2 rounded-xl bg-[#F59E0B] px-5 py-2.5 text-sm font-extrabold text-black hover:bg-[#FBBF24] transition shadow-lg"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#D3A22A] px-5 py-2.5 text-sm font-extrabold text-black hover:bg-[#DFB13E] transition shadow-lg"
             >
               <Download className="w-4 h-4" />
               <span>Download PDF Now</span>
@@ -102,7 +102,7 @@ export default function SystemGuidePage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="rounded-2xl border-2 border-neutral-200 bg-neutral-50 p-5 space-y-1.5">
-                <div className="inline-block rounded-full bg-[#F59E0B] text-black px-3 py-1 text-xs font-extrabold uppercase">
+                <div className="inline-block rounded-full bg-[#D3A22A] text-black px-3 py-1 text-xs font-extrabold uppercase">
                   1. The Partner
                 </div>
                 <div className="text-base font-extrabold text-black pt-1">
@@ -118,7 +118,7 @@ export default function SystemGuidePage() {
               </div>
 
               <div className="rounded-2xl border-2 border-neutral-200 bg-neutral-50 p-5 space-y-1.5">
-                <div className="inline-block rounded-full bg-[#F59E0B] text-black px-3 py-1 text-xs font-extrabold uppercase">
+                <div className="inline-block rounded-full bg-[#D3A22A] text-black px-3 py-1 text-xs font-extrabold uppercase">
                   2. The Client
                 </div>
                 <div className="text-base font-extrabold text-black pt-1">
@@ -135,7 +135,7 @@ export default function SystemGuidePage() {
               </div>
 
               <div className="rounded-2xl border-2 border-neutral-200 bg-neutral-50 p-5 space-y-1.5">
-                <div className="inline-block rounded-full bg-[#F59E0B] text-black px-3 py-1 text-xs font-extrabold uppercase">
+                <div className="inline-block rounded-full bg-[#D3A22A] text-black px-3 py-1 text-xs font-extrabold uppercase">
                   3. The Admin
                 </div>
                 <div className="text-base font-extrabold text-black pt-1">

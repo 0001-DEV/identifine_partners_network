@@ -623,8 +623,8 @@ export function NeumorphicAuthScreen({
                 </button>
               )}
               <div
-                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                className="inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] bg-[#F59E0B] text-black shadow-sm"
+                style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                className="inline-flex items-center rounded-full px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] bg-[#D3A22A] text-black shadow-sm"
               >
                 <span>Step {partnerStep}</span>
               </div>
@@ -1100,7 +1100,7 @@ export function NeumorphicAuthScreen({
                         className={`rounded-full px-4 py-2.5 text-xs font-semibold transition cursor-pointer border min-h-[40px] ${
                           active
                             ? darkSurface
-                              ? "bg-[#F59E0B] text-black border-[#F59E0B] shadow-sm font-extrabold"
+                              ? "bg-[#D3A22A] text-black border-[#D3A22A] shadow-sm font-extrabold"
                               : "bg-black text-white border-black shadow-sm"
                             : darkSurface
                               ? "bg-white/10 text-white border-white/25 hover:border-white/50"

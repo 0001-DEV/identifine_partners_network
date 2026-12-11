@@ -273,8 +273,8 @@ export default function HowItWorksPage() {
           <div className="mx-auto max-w-6xl">
             <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-14 space-y-3">
               <span
-                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                className="inline-block rounded-full border border-[#F59E0B] bg-[#F59E0B] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                className="inline-block rounded-full border border-[#D3A22A] bg-[#D3A22A] px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
               >
                 What Partners Can Offer
               </span>
@@ -302,8 +302,8 @@ export default function HowItWorksPage() {
                         <Icon className="w-5 h-5" />
                       </div>
                       <span
-                        style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#F59E0B] text-black border border-[#F59E0B]"
+                        style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                        className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[#D3A22A] text-black border border-[#D3A22A]"
                       >
                         {category}
                       </span>
@@ -333,8 +333,8 @@ export default function HowItWorksPage() {
           <div className="mx-auto max-w-6xl">
             <div className="max-w-3xl mb-10 sm:mb-12 space-y-3">
               <span
-                style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#D3A22A] bg-[#D3A22A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
               >
                 <Users className="w-3.5 h-3.5 text-black" />
                 <span className="text-black">Who This Is For</span>
@@ -374,8 +374,8 @@ export default function HowItWorksPage() {
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
               <div className="max-w-2xl space-y-3">
                 <span
-                  style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                  style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D3A22A] bg-[#D3A22A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
                 >
                   <DollarSign className="w-3.5 h-3.5 text-black" />
                   <span className="text-black">Commercial Terms</span>
@@ -425,8 +425,8 @@ export default function HowItWorksPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
               <div className="lg:col-span-5 space-y-4">
                 <span
-                  style={{ backgroundColor: "#F59E0B", color: "#000000" }}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B] bg-[#F59E0B] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
+                  style={{ backgroundColor: "#D3A22A", color: "#000000" }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#D3A22A] bg-[#D3A22A] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.2em] text-black shadow-sm"
                 >
                   <Headphones className="w-3.5 h-3.5 text-black" />
                   <span className="text-black">Partner Enablement</span>
@@ -473,7 +473,7 @@ export default function HowItWorksPage() {
               <div className="pt-2">
                 <Link
                   href="/portal?tab=register"
-                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-black px-9 py-4 text-sm font-bold shadow-lg transition hover:scale-105"
+                  className="inline-flex items-center justify-center gap-2 rounded-full bg-[#D3A22A] hover:bg-[#DFB13E] text-black px-9 py-4 text-sm font-bold shadow-lg transition hover:scale-105"
                 >
                   <span>BECOME A PARTNER</span>
                   <ArrowRight className="w-4 h-4" />

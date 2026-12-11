@@ -845,7 +845,7 @@ export default function AdminPortalPage() {
                 >
                   <Bell className="w-4 h-4" />
                   {pendingWithdrawalsCount + unbilledCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F59E0B] px-1 font-mono text-[9px] font-black text-black">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D3A22A] px-1 font-mono text-[9px] font-black text-black">
                       {pendingWithdrawalsCount + unbilledCount}
                     </span>
                   )}
@@ -900,7 +900,7 @@ export default function AdminPortalPage() {
                 >
                   <Bell className="w-4 h-4" />
                   {pendingWithdrawalsCount + unbilledCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#F59E0B] px-1 font-mono text-[9px] font-black text-black">
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D3A22A] px-1 font-mono text-[9px] font-black text-black">
                       {pendingWithdrawalsCount + unbilledCount}
                     </span>
                   )}
@@ -1727,7 +1727,7 @@ export default function AdminPortalPage() {
                             <span
                               className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full ${
                                 aff.approvalStatus === "PENDING"
-                                  ? "bg-[#F59E0B] text-black"
+                                  ? "bg-[#D3A22A] text-black"
                                   : aff.approvalStatus === "SUSPENDED"
                                   ? "bg-red-600 text-white"
                                   : "bg-emerald-600 text-white"
@@ -2165,7 +2165,7 @@ export default function AdminPortalPage() {
                                 <span
                                   style={
                                     prod.category === "PREMIUM"
-                                      ? { backgroundColor: "#F59E0B", color: "#000000" }
+                                      ? { backgroundColor: "#D3A22A", color: "#000000" }
                                       : { backgroundColor: "#1F2937", color: "#FFFFFF" }
                                   }
                                   className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
