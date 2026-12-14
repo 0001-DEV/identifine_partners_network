@@ -150,7 +150,46 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Live Nigerian Account Name Resolution via Flutterwave (takes priority over offline checksum!)
+    // 1. Live Nigerian Account Name Resolution via nuban.com.ng (simple API key, no 9-step KYC!)
+    const nubanKey = (process.env.NUBAN_API_KEY || "").trim();
+    if (nubanKey) {
+      let lastNubanErr = "";
+      for (const code of staticCodes) {
+        try {
+          const url = `https://app.nuban.com.ng/api/${encodeURIComponent(
+            nubanKey
+          )}?acc_no=${encodeURIComponent(accountNumber)}&bank_code=${encodeURIComponent(code)}`;
+          const nRes = await fetch(url, { headers: { Accept: "application/json" } });
+          const nData = await nRes.json().catch(() => null);
+          const item = Array.isArray(nData) ? nData[0] : nData;
+          if (nRes.ok && item && item.account_name && !item.error) {
+            return NextResponse.json({
+              verified: true,
+              provider: "nuban",
+              accountName: String(item.account_name).trim().toUpperCase(),
+              accountNumber,
+              bankName,
+              bankCode: code,
+            });
+          }
+          if (item?.message) lastNubanErr = String(item.message);
+          console.error(`nuban.com.ng resolve failed (${bankName}, code=${code}):`, nData);
+        } catch (err) {
+          console.error(`nuban.com.ng error (${bankName}, code=${code}):`, err);
+        }
+      }
+      return NextResponse.json(
+        {
+          verified: false,
+          error:
+            lastNubanErr ||
+            `Could not verify account ${accountNumber} with ${bankName}. Please double-check the bank and 10-digit account number.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 2. Live Nigerian Account Name Resolution via Flutterwave (takes priority over offline checksum!)
     const flwKey = (process.env.FLW_SECRET_KEY || "").trim();
     if (flwKey) {
       if (flwKey.includes("_TEST")) {
