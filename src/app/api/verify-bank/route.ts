@@ -65,6 +65,35 @@ const BANK_SEARCH_TERMS: Record<string, string[]> = {
   "Sparkle Microfinance Bank": ["sparkle"],
 };
 
+// Cache Paystack's live /bank?country=nigeria list in memory for 24h
+let paystackBanksCache: { banks: { code: string; name: string }[]; fetchedAt: number } | null = null;
+
+async function getPaystackLiveCodes(secretKey: string, bankName: string): Promise<string[]> {
+  try {
+    const now = Date.now();
+    if (!paystackBanksCache || now - paystackBanksCache.fetchedAt > 24 * 60 * 60 * 1000) {
+      const res = await fetch("https://api.paystack.co/bank?country=nigeria", {
+        headers: { Authorization: `Bearer ${secretKey}` },
+      });
+      const json = await res.json();
+      if (res.ok && json?.status && Array.isArray(json.data)) {
+        paystackBanksCache = { banks: json.data, fetchedAt: now };
+      }
+    }
+    if (!paystackBanksCache) return [];
+
+    const terms = BANK_SEARCH_TERMS[bankName] || [bankName.toLowerCase()];
+    return paystackBanksCache.banks
+      .filter((b) => {
+        const lower = String(b.name || "").toLowerCase();
+        return terms.some((t) => lower.includes(t));
+      })
+      .map((b) => String(b.code));
+  } catch {
+    return [];
+  }
+}
+
 // Cache Flutterwave's live /v3/banks/NG list in memory for 24h
 let flwBanksCache: { banks: { code: string; name: string }[]; fetchedAt: number } | null = null;
 
@@ -150,7 +179,54 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 1. Live Nigerian Account Name Resolution via nuban.com.ng (simple API key, no 9-step KYC!)
+    // 1. Silent server-side Nigerian Account Name Resolution via Paystack (zero branding shown on site!)
+    const paystackKey = (process.env.PAYSTACK_SECRET_KEY || "").trim();
+    if (paystackKey) {
+      const psLiveCodes = await getPaystackLiveCodes(paystackKey, bankName);
+      const psCodesToTry = Array.from(new Set([...psLiveCodes, ...staticCodes]));
+      let lastPsErr = "";
+
+      for (const code of psCodesToTry) {
+        try {
+          const psUrl = `https://api.paystack.co/bank/resolve?account_number=${encodeURIComponent(
+            accountNumber
+          )}&bank_code=${encodeURIComponent(code)}`;
+          const psRes = await fetch(psUrl, {
+            headers: { Authorization: `Bearer ${paystackKey}` },
+          });
+          const psData = await psRes.json().catch(() => ({}));
+          if (psRes.ok && psData?.status && psData?.data?.account_name) {
+            return NextResponse.json({
+              verified: true,
+              provider: "paystack",
+              accountName: String(psData.data.account_name).trim().toUpperCase(),
+              accountNumber,
+              bankName,
+              bankCode: code,
+            });
+          }
+          if (psData?.message) lastPsErr = String(psData.message);
+          console.error(
+            `Bank resolve failed (${bankName}, code=${code}, status=${psRes.status}):`,
+            psData?.message || psData
+          );
+        } catch (err) {
+          console.error(`Bank resolve error (${bankName}, code=${code}):`, err);
+        }
+      }
+
+      return NextResponse.json(
+        {
+          verified: false,
+          error:
+            lastPsErr ||
+            `Could not verify account ${accountNumber} with ${bankName}. Please double-check the bank and 10-digit account number.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 2. Live Nigerian Account Name Resolution via nuban.com.ng (simple API key, no 9-step KYC!)
     const nubanKey = (process.env.NUBAN_API_KEY || "").trim();
     if (nubanKey) {
       let lastNubanErr = "";
