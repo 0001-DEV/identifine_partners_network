@@ -1,45 +1,105 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest, getClientIp, checkRateLimit } from "@/lib/security";
 
-// Official CBN Nigerian Bank Codes for all supported banks
-const BANK_CODES: Record<string, string> = {
-  "GTBank (Guaranty Trust Bank)": "058",
-  "Access Bank": "044",
-  "Zenith Bank": "057",
-  "First Bank of Nigeria": "011",
-  "UBA (United Bank for Africa)": "033",
-  "OPay": "999992",
-  "Moniepoint MFB": "50515",
-  "PalmPay": "999991",
-  "Kuda Bank": "50211",
-  "Fidelity Bank": "070",
-  "FCMB (First City Monument Bank)": "214",
-  "Stanbic IBTC Bank": "221",
-  "Sterling Bank": "232",
-  "Union Bank of Nigeria": "032",
-  "Wema Bank / ALAT": "035",
-  "Polaris Bank": "076",
-  "Providus Bank": "101",
-  "Keystone Bank": "082",
-  "Ecobank Nigeria": "050",
-  "Jaiz Bank": "301",
-  "Globus Bank": "00103",
-  "Parallex Bank": "104",
-  "PremiumTrust Bank": "105",
-  "SunTrust Bank": "100",
-  "Titan Trust Bank": "102",
-  "Unity Bank": "215",
-  "VFD Microfinance Bank": "566",
-  "Sparkle Microfinance Bank": "51310",
+// Primary + fallback Nigerian bank codes (including Flutterwave live codes & Access/Diamond legacy 063)
+const BANK_CODE_CANDIDATES: Record<string, string[]> = {
+  "GTBank (Guaranty Trust Bank)": ["058"],
+  "Access Bank": ["044", "063"],
+  "Zenith Bank": ["057"],
+  "First Bank of Nigeria": ["011"],
+  "UBA (United Bank for Africa)": ["033"],
+  "OPay": ["100004", "999992"],
+  "Moniepoint MFB": ["50515", "090405"],
+  "PalmPay": ["100033", "999991"],
+  "Kuda Bank": ["090267", "50211"],
+  "Fidelity Bank": ["070"],
+  "FCMB (First City Monument Bank)": ["214"],
+  "Stanbic IBTC Bank": ["221"],
+  "Sterling Bank": ["232"],
+  "Union Bank of Nigeria": ["032"],
+  "Wema Bank / ALAT": ["035"],
+  "Polaris Bank": ["076"],
+  "Providus Bank": ["101"],
+  "Keystone Bank": ["082"],
+  "Ecobank Nigeria": ["050"],
+  "Jaiz Bank": ["301"],
+  "Globus Bank": ["00103", "103"],
+  "Parallex Bank": ["104"],
+  "PremiumTrust Bank": ["105", "000031"],
+  "SunTrust Bank": ["100"],
+  "Titan Trust Bank": ["102"],
+  "Unity Bank": ["215"],
+  "VFD Microfinance Bank": ["090110", "566"],
+  "Sparkle Microfinance Bank": ["090325", "51310"],
 };
 
+// Search keywords to match live Flutterwave /v3/banks/NG directory
+const BANK_SEARCH_TERMS: Record<string, string[]> = {
+  "GTBank (Guaranty Trust Bank)": ["guaranty trust", "gtbank"],
+  "Access Bank": ["access bank"],
+  "Zenith Bank": ["zenith"],
+  "First Bank of Nigeria": ["first bank"],
+  "UBA (United Bank for Africa)": ["united bank for africa", "uba"],
+  "OPay": ["opay", "paycom"],
+  "Moniepoint MFB": ["moniepoint", "monie point"],
+  "PalmPay": ["palmpay"],
+  "Kuda Bank": ["kuda"],
+  "Fidelity Bank": ["fidelity"],
+  "FCMB (First City Monument Bank)": ["fcmb", "first city monument"],
+  "Stanbic IBTC Bank": ["stanbic"],
+  "Sterling Bank": ["sterling"],
+  "Union Bank of Nigeria": ["union bank"],
+  "Wema Bank / ALAT": ["wema"],
+  "Polaris Bank": ["polaris"],
+  "Providus Bank": ["providus"],
+  "Keystone Bank": ["keystone"],
+  "Ecobank Nigeria": ["ecobank"],
+  "Jaiz Bank": ["jaiz"],
+  "Globus Bank": ["globus"],
+  "Parallex Bank": ["parallex"],
+  "PremiumTrust Bank": ["premiumtrust", "premium trust"],
+  "SunTrust Bank": ["suntrust"],
+  "Titan Trust Bank": ["titan trust"],
+  "Unity Bank": ["unity bank"],
+  "VFD Microfinance Bank": ["vfd"],
+  "Sparkle Microfinance Bank": ["sparkle"],
+};
+
+// Cache Flutterwave's live /v3/banks/NG list in memory for 24h
+let flwBanksCache: { banks: { code: string; name: string }[]; fetchedAt: number } | null = null;
+
+async function getFlutterwaveLiveCodes(flwKey: string, bankName: string): Promise<string[]> {
+  try {
+    const now = Date.now();
+    if (!flwBanksCache || now - flwBanksCache.fetchedAt > 24 * 60 * 60 * 1000) {
+      const res = await fetch("https://api.flutterwave.com/v3/banks/NG", {
+        headers: { Authorization: `Bearer ${flwKey}` },
+      });
+      const json = await res.json();
+      if (res.ok && json?.status === "success" && Array.isArray(json.data)) {
+        flwBanksCache = { banks: json.data, fetchedAt: now };
+      }
+    }
+    if (!flwBanksCache) return [];
+
+    const terms = BANK_SEARCH_TERMS[bankName] || [bankName.toLowerCase()];
+    const matched = flwBanksCache.banks
+      .filter((b) => {
+        const lower = String(b.name || "").toLowerCase();
+        return terms.some((t) => lower.includes(t));
+      })
+      .map((b) => String(b.code));
+    return matched;
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Official CBN NUBAN check-digit algorithm for 3-digit commercial bank codes
- * Catches mistyped 10-digit account numbers even without an external lookup API.
+ * Offline CBN NUBAN check-digit fallback (only used when FLW_SECRET_KEY is NOT set).
  */
 function isValidNubanChecksum(bankCode: string, accountNumber: string): boolean {
   if (!/^\d{10}$/.test(accountNumber)) return false;
-  // Standard CBN 3-digit commercial bank checksum (fintech 5/6-digit codes use custom prefixes)
   if (!/^\d{3}$/.test(bankCode)) return true;
 
   const weights = [3, 7, 3, 3, 7, 3, 3, 7, 3, 3, 7, 3];
@@ -63,7 +123,7 @@ export async function POST(req: NextRequest) {
     }
 
     const ip = getClientIp(req);
-    const rl = checkRateLimit(`bank-verify:${ip}`, 20, 15 * 60 * 1000);
+    const rl = checkRateLimit(`bank-verify:${ip}`, 30, 15 * 60 * 1000);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: `Too many verification requests. Try again in ${rl.retryAfterSec}s.` },
@@ -82,16 +142,77 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const bankCode = BANK_CODES[bankName];
-    if (!bankCode) {
+    const staticCodes = BANK_CODE_CANDIDATES[bankName];
+    if (!staticCodes || staticCodes.length === 0) {
       return NextResponse.json(
         { error: "Unsupported bank selected." },
         { status: 400 }
       );
     }
 
-    // 1. Offline CBN NUBAN check-digit verification
-    if (!isValidNubanChecksum(bankCode, accountNumber)) {
+    // 1. Live Nigerian Account Name Resolution via Flutterwave (takes priority over offline checksum!)
+    const flwKey = (process.env.FLW_SECRET_KEY || "").trim();
+    if (flwKey) {
+      if (flwKey.includes("_TEST")) {
+        return NextResponse.json(
+          {
+            verified: false,
+            error:
+              "Flutterwave Test Key detected. Please switch FLW_SECRET_KEY in cPanel to your Live Secret Key (FLWSECK-...) to verify real Nigerian bank accounts.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // Combine live Flutterwave /v3/banks/NG codes + static fallback codes (deduplicated)
+      const liveCodes = await getFlutterwaveLiveCodes(flwKey, bankName);
+      const codesToTry = Array.from(new Set([...liveCodes, ...staticCodes]));
+
+      let lastFlwMessage = "";
+      for (const code of codesToTry) {
+        const flwRes = await fetch("https://api.flutterwave.com/v3/accounts/resolve", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${flwKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            account_number: accountNumber,
+            account_bank: code,
+          }),
+        });
+        const flwData = await flwRes.json().catch(() => ({}));
+        if (flwRes.ok && flwData?.status === "success" && flwData?.data?.account_name) {
+          return NextResponse.json({
+            verified: true,
+            provider: "flutterwave",
+            accountName: String(flwData.data.account_name).trim().toUpperCase(),
+            accountNumber,
+            bankName,
+            bankCode: code,
+          });
+        }
+        lastFlwMessage = flwData?.message || lastFlwMessage;
+        console.error(
+          `Flutterwave resolve failed (${bankName}, code=${code}, status=${flwRes.status}):`,
+          flwData?.message || flwData
+        );
+      }
+
+      return NextResponse.json(
+        {
+          verified: false,
+          error:
+            lastFlwMessage ||
+            `Could not verify account ${accountNumber} with ${bankName}. Please double-check the bank and 10-digit account number.`,
+        },
+        { status: 400 }
+      );
+    }
+
+    // 2. Offline fallback ONLY when FLW_SECRET_KEY is not configured
+    const passedOffline = staticCodes.some((c) => isValidNubanChecksum(c, accountNumber));
+    if (!passedOffline) {
       return NextResponse.json(
         {
           verified: false,
@@ -101,50 +222,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Live Nigerian Account Name Resolution via Flutterwave (if FLW_SECRET_KEY is configured)
-    const flwKey = process.env.FLW_SECRET_KEY;
-    if (flwKey) {
-      const flwRes = await fetch("https://api.flutterwave.com/v3/accounts/resolve", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${flwKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          account_number: accountNumber,
-          account_bank: bankCode,
-        }),
-      });
-      const flwData = await flwRes.json();
-      if (flwRes.ok && flwData?.status === "success" && flwData?.data?.account_name) {
-        return NextResponse.json({
-          verified: true,
-          provider: "flutterwave",
-          accountName: String(flwData.data.account_name).toUpperCase(),
-          accountNumber,
-          bankName,
-          bankCode,
-        });
-      }
-      return NextResponse.json(
-        {
-          verified: false,
-          error:
-            flwData?.message ||
-            "Could not resolve account name with this bank. Please check the account number.",
-        },
-        { status: 400 }
-      );
-    }
-
-    // 3. Fallback: CBN NUBAN checksum passed (live name lookup activates once FLW_SECRET_KEY is added)
     return NextResponse.json({
       verified: true,
       provider: "nuban_checksum",
       accountName: null,
       accountNumber,
       bankName,
-      bankCode,
+      bankCode: staticCodes[0],
       message:
         "Valid 10-digit NUBAN format verified. Please confirm your exact Account Name as registered with your bank.",
     });
